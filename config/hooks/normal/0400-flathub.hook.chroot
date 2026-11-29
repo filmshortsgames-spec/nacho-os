@@ -1,0 +1,5 @@
+#!/bin/sh
+# Flathub para apps que no están en Debian (Heroic, ProtonUp-Qt, Bottles...).
+set -e
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || \
+	echo "AVISO: no se pudo agregar Flathub ahora; nacho-extras lo hace después."

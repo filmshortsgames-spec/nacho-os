@@ -1,0 +1,14 @@
+#!/bin/sh
+# Instala paquetes opcionales uno por uno, sin romper el build si alguno no existe.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+LIST=/usr/share/nacho-os/paquetes-opcionales.txt
+FALTAN=""
+for p in $(grep -v '^\s*#' "$LIST" | grep -v '^\s*$'); do
+	if apt-cache show "$p" >/dev/null 2>&1; then
+		apt-get install -y "$p" || FALTAN="$FALTAN $p"
+	else
+		FALTAN="$FALTAN $p"
+	fi
+done
+echo "Paquetes opcionales no disponibles:${FALTAN:- ninguno}" | tee /usr/share/nacho-os/opcionales-faltantes.txt

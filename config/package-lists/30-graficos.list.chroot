@@ -1,0 +1,11 @@
+# --- Pila gráfica AMD (Mesa: radeonsi + RADV + VA-API) ---
+mesa-vulkan-drivers
+libgl1-mesa-dri
+libglx-mesa0
+libegl-mesa0
+mesa-va-drivers
+vulkan-tools
+mesa-utils
+vainfo
+radeontop
+xserver-xorg-video-amdgpu

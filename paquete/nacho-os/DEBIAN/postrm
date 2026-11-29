@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+case "$1" in
+remove|purge)
+	if dpkg-divert --list /usr/lib/os-release | grep -q nacho-os; then
+		rm -f /usr/lib/os-release
+		dpkg-divert --package nacho-os --rename --remove /usr/lib/os-release >/dev/null
+	fi
+	if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+	;;
+esac
+exit 0

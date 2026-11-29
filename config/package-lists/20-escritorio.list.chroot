@@ -1,0 +1,51 @@
+# --- KDE Plasma 6 (Wayland) mínimo, sin el paquete kde-full ---
+kde-plasma-desktop
+sddm
+plasma-nm
+plasma-pa
+plasma-systemmonitor
+plasma-discover
+plasma-discover-backend-flatpak
+powerdevil
+kscreen
+breeze-gtk-theme
+kde-config-gtk-style
+xdg-desktop-portal-kde
+konsole
+dolphin
+kate
+ark
+kde-spectacle
+gwenview
+okular
+kcalc
+partitionmanager
+filelight
+kinfocenter
+flatpak
+
+# --- Sonido de baja latencia ---
+pipewire
+pipewire-pulse
+pipewire-alsa
+pipewire-jack
+wireplumber
+rtkit
+
+# --- Navegador, oficina, multimedia ---
+firefox-esr
+firefox-esr-l10n-es-ar
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-l10n-es
+hunspell-es
+mpv
+vlc
+ffmpeg
+
+# --- Fuentes ---
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-liberation2
+fonts-dejavu

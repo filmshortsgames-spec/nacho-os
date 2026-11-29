@@ -1,0 +1,22 @@
+#!/bin/sh
+# Nacho OS: se ejecuta una vez en el sistema ya instalado (no en el live).
+# Agrega noatime y commit=60 a las particiones ext4 para reducir escrituras al HDD.
+set -e
+[ -d /run/live ] && exit 0
+STAMP=/var/lib/nacho-os/firstboot.done
+[ -e "$STAMP" ] && exit 0
+mkdir -p /var/lib/nacho-os
+cp /etc/fstab /etc/fstab.antes-de-nacho
+awk 'BEGIN{OFS="\t"}
+  /^[[:space:]]*#/ || NF < 4 { print; next }
+  $3 == "ext4" && $4 !~ /noatime/ { $4 = $4 ",noatime,commit=60" }
+  $3 == "btrfs" && $4 !~ /noatime/ { $4 = $4 ",noatime" }
+  { print }' /etc/fstab.antes-de-nacho > /etc/fstab.nuevo
+# Sólo reemplazar si el resultado es válido
+if findmnt --verify --tab-file /etc/fstab.nuevo >/dev/null 2>&1; then
+	mv /etc/fstab.nuevo /etc/fstab
+else
+	rm -f /etc/fstab.nuevo
+fi
+systemctl daemon-reload || true
+touch "$STAMP"

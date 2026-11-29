@@ -1,0 +1,105 @@
+#!/bin/sh
+set -e
+
+VERSION_PKG=$(dpkg-query -W -f='${Version}' nacho-os 2>/dev/null || echo 0)
+VERSION_CORTA=$(echo "$VERSION_PKG" | cut -d. -f1,2)
+EN_LIVE_BUILD=0
+if ls /etc/apt/trusted.gpg.d/*.key.chroot.asc >/dev/null 2>&1; then EN_LIVE_BUILD=1; fi
+SYSTEMD_ACTIVO=0
+if [ -d /run/systemd/system ]; then SYSTEMD_ACTIVO=1; fi
+
+sin_dueno() { ! dpkg -S "$1" >/dev/null 2>&1; }
+
+os_release() {
+	if dpkg-divert --list /usr/lib/os-release | grep -q 'local diversion'; then
+		# Nacho OS 1.0 desvió el archivo "a mano"; pasa a estar a cargo del paquete
+		rm -f /usr/lib/os-release
+		dpkg-divert --local --rename --remove /usr/lib/os-release >/dev/null
+	fi
+	dpkg-divert --package nacho-os --rename --add /usr/lib/os-release >/dev/null
+	[ -f /usr/lib/os-release.distrib ] || return 0
+	sed -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Nacho OS $VERSION_CORTA (Comodín)\"/" \
+	    -e 's/^NAME=.*/NAME="Nacho OS"/' \
+	    -e '/^VARIANT/d' -e '/^LOGO=/d' -e '/^NACHO_/d' \
+	    /usr/lib/os-release.distrib > /usr/lib/os-release.nuevo
+	cat >> /usr/lib/os-release.nuevo <<OSR
+VARIANT="Gaming & Creativo"
+VARIANT_ID=nacho
+LOGO=nacho-os
+NACHO_OS_VERSION="$VERSION_PKG"
+OSR
+	mv /usr/lib/os-release.nuevo /usr/lib/os-release
+	ln -sf ../usr/lib/os-release /etc/os-release
+	printf '%s\n\n' "Nacho OS $VERSION_CORTA (Comodín) \\n \\l" > /etc/issue
+	echo "Nacho OS $VERSION_CORTA (Comodín)" > /etc/issue.net
+}
+
+icono_kickoff() {
+	for js in /usr/share/plasma/layout-templates/*/contents/layout.js; do
+		[ -f "$js" ] || continue
+		if grep -q 'nacho-os' "$js"; then continue; fi
+		sed -i '/var kickoff = panel.addWidget("org.kde.plasma.kickoff")/a kickoff.currentConfigGroup = ["General"]; kickoff.writeConfig("icon", "nacho-os");' "$js" || true
+	done
+}
+
+migrar_1_0() {
+	# Archivos sueltos que dejó la ISO 1.0 (ahora los trae el paquete en /usr)
+	for f in /usr/local/bin/nacho-extras /usr/local/bin/nacho-escritorio-inicial /usr/local/bin/nacho-repos \
+	         /usr/local/sbin/nacho-tune /usr/local/sbin/nacho-firstboot; do
+		if [ -e "$f" ]; then rm -f "$f"; fi
+	done
+	for s in nacho-tune nacho-firstboot; do
+		if [ -f "/etc/systemd/system/$s.service" ] && sin_dueno "/etc/systemd/system/$s.service"; then
+			rm -f "/etc/systemd/system/$s.service" "/etc/systemd/system/multi-user.target.wants/$s.service"
+		fi
+	done
+	# Repos agregados a mano en 1.0 (los reemplazan los del paquete)
+	if [ "$EN_LIVE_BUILD" = 0 ]; then
+		VIEJOS="/etc/apt/sources.list.d/backports.list /etc/apt/sources.list.d/nacho-backports.list
+		        /etc/apt/preferences.d/backports.pref /etc/apt/preferences.d/nacho-backports.pref"
+		# Los de XanMod sólo se quitan si este paquete trae su reemplazo
+		if [ -f /etc/apt/sources.list.d/nacho-os-xanmod.list ]; then
+			VIEJOS="$VIEJOS /etc/apt/sources.list.d/xanmod.list /etc/apt/sources.list.d/nacho-xanmod.list
+			        /etc/apt/keyrings/xanmod.gpg /usr/share/keyrings/nacho-xanmod.asc"
+		fi
+		for f in $VIEJOS; do
+			if [ -e "$f" ] && sin_dueno "$f"; then rm -f "$f"; fi
+		done
+	fi
+}
+
+case "$1" in
+configure)
+	migrar_1_0
+	os_release
+	icono_kickoff
+	# Grupos para audio en tiempo real, GPU y juegos
+	for g in audio video render input gamemode; do getent group "$g" >/dev/null || addgroup --system "$g" >/dev/null || true; done
+	if [ -f /etc/adduser.conf ]; then
+		sed -i 's/^#\?EXTRA_GROUPS=.*/EXTRA_GROUPS="audio video render input gamemode plugdev netdev"/; s/^#\?ADD_EXTRA_GROUPS=.*/ADD_EXTRA_GROUPS=1/' /etc/adduser.conf
+	fi
+	getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1}' | while read -r u; do
+		for g in audio video render input gamemode; do adduser "$u" "$g" >/dev/null 2>&1 || true; done
+	done
+	mkdir -p /etc/nacho-os
+	# Servicios
+	systemctl enable nacho-tune.service nacho-firstboot.service >/dev/null 2>&1 || true
+	systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
+	if [ "$SYSTEMD_ACTIVO" = 1 ]; then
+		systemctl daemon-reload || true
+		sysctl --system >/dev/null 2>&1 || true
+		udevadm control --reload >/dev/null 2>&1 || true
+		udevadm trigger --subsystem-match=block >/dev/null 2>&1 || true
+		systemctl restart nacho-tune.service >/dev/null 2>&1 || true
+	fi
+	# Arranque
+	plymouth-set-default-theme nacho >/dev/null 2>&1 || true
+	if ls /boot/initrd.img-* >/dev/null 2>&1; then update-initramfs -u -k all || true; fi
+	if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null; then update-grub || true; fi
+	;;
+triggered)
+	icono_kickoff
+	os_release
+	;;
+esac
+exit 0

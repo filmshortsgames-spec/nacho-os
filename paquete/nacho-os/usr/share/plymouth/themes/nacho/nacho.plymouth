@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Nacho OS
+Description=Bufón de Nacho OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/nacho
+ScriptFile=/usr/share/plymouth/themes/nacho/nacho.script

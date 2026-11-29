@@ -1,0 +1,14 @@
+Package: nacho-os
+Version: @VERSION@
+Architecture: all
+Maintainer: Nacho OS <nacho-os@localhost>
+Section: admin
+Priority: optional
+Depends: systemd, systemd-zram-generator, plymouth, plymouth-themes, hdparm, gawk | mawk, adduser, initramfs-tools
+Recommends: gamemode, mangohud, pipewire-jack, flatpak, linux-cpupower
+Description: Identidad, ajustes de rendimiento y repositorios de Nacho OS
+ Ajustes para Ryzen 5 5600GT (Vega 7) + disco mecánico: CPU en performance,
+ zram, BFQ, sysctl, PipeWire de baja latencia, GameMode, Wi-Fi rtl8xxxu.
+ Incluye el logo del bufón, fondo, tema de arranque, scripts nacho-* y los
+ repositorios de backports, XanMod y Nacho OS para recibir nuevas versiones
+ con apt upgrade.

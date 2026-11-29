@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Authors": [ { "Name": "Nacho OS" } ],
+        "Id": "NachoOS",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Nacho OS"
+    }
+}

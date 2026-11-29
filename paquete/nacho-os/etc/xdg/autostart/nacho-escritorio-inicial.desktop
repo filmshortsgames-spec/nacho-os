@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Nacho OS - escritorio inicial
+Exec=/usr/bin/nacho-escritorio-inicial
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true

@@ -1,0 +1,45 @@
+# --- Base del sistema live + instalador ---
+live-boot
+live-config
+live-config-systemd
+initramfs-tools
+calamares
+calamares-settings-debian
+sudo
+locales
+console-setup
+keyboard-configuration
+tzdata
+plymouth
+plymouth-themes
+grub-efi-amd64
+efibootmgr
+os-prober
+network-manager
+bash-completion
+curl
+wget
+ca-certificates
+gnupg
+htop
+btop
+nano
+git
+unzip
+p7zip-full
+zstd
+
+# --- Microcódigo y firmware para Ryzen 5 5600GT + Biostar A320MH ---
+amd64-microcode
+firmware-amd-graphics
+firmware-realtek
+firmware-linux-free
+firmware-misc-nonfree
+
+# --- Rendimiento / hardware ---
+systemd-zram-generator
+linux-cpupower
+lm-sensors
+smartmontools
+hdparm
+irqbalance

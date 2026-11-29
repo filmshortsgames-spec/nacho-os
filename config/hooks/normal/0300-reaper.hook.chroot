@@ -1,0 +1,21 @@
+#!/bin/sh
+# REAPER no está en Debian: se descarga la última versión oficial para Linux x86_64.
+# Licencia: evaluación gratuita de 60 días, después se compra una licencia en reaper.fm.
+set -e
+TMP=$(mktemp -d)
+cd "$TMP"
+URL=$(curl -fsSL https://www.reaper.fm/download.php \
+	| grep -oE 'files/[0-9]+\.x/reaper[0-9a-z_]+_linux_x86_64\.tar\.xz' | head -n1 || true)
+if [ -z "$URL" ]; then
+	echo "AVISO: no se encontró la descarga de REAPER; se omite (usa nacho-extras luego)."
+	exit 0
+fi
+if curl -fsSL -o reaper.tar.xz "https://www.reaper.fm/$URL"; then
+	tar -xJf reaper.tar.xz
+	./reaper_linux_x86_64/install-reaper.sh --install /opt --integrate-sys-desktop --usr-local-bin-symlink --quiet
+	echo "REAPER instalado desde $URL"
+else
+	echo "AVISO: falló la descarga de REAPER; se omite."
+fi
+cd /
+rm -rf "$TMP"

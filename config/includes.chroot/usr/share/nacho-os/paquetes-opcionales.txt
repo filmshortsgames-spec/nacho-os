@@ -1,0 +1,33 @@
+# Paquetes que se instalan "si existen" en el repo en el momento de compilar.
+# Si alguno cambia de nombre o desaparece, la ISO se construye igual y queda anotado en el log.
+# Escritorio
+libreoffice-kf6
+fastfetch
+sddm-theme-breeze
+kwin-wayland
+plasma-workspace-wayland
+# Gaming
+lutris
+goverlay
+gamescope
+vkbasalt
+corectrl
+steam-devices
+antimicrox
+# Audio
+qpwgraph
+lsp-plugins-lv2
+x42-plugins
+carla
+zynaddsubfx
+guitarix
+musescore4
+# Imagen / animación
+mypaint
+synfig
+synfigstudio
+pencil2d
+opentoonz
+digikam
+# Utilidades
+preload

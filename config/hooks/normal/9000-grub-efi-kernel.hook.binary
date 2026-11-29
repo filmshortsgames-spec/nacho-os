@@ -1,0 +1,12 @@
+#!/bin/sh
+# El menú GRUB (UEFI) que genera live-build puede quedar con un comodín
+# (/live/vmlinuz-*x64v3) que GRUB no expande. Se reemplaza por los nombres reales.
+set -e
+K=$(cd live && ls vmlinuz* 2>/dev/null | head -n1)
+I=$(cd live && ls initrd* 2>/dev/null | head -n1)
+[ -n "$K" ] && [ -n "$I" ] || { echo "AVISO: no se encontró kernel/initrd en live/"; exit 0; }
+for f in boot/grub/*.cfg boot/grub/*/*.cfg; do
+	[ -f "$f" ] || continue
+	sed -i -E "s#/live/vmlinuz[^ ]*\*[^ ]*#/live/$K#g; s#/live/initrd[^ ]*\*[^ ]*#/live/$I#g" "$f"
+done
+echo "GRUB EFI: kernel=/live/$K initrd=/live/$I"

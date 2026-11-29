@@ -1,0 +1,27 @@
+#!/bin/sh
+# Branding del instalador (sólo existe en el live). El resto de la identidad
+# (os-release, arranque, fondo, menú) lo instala el paquete nacho-os.
+set -e
+VER=$(dpkg-query -W -f='${Version}' nacho-os | cut -d. -f1,2)
+B=/etc/calamares/branding/debian
+if [ -f "$B/branding.desc" ]; then
+	cp /usr/share/nacho-os/logo-256.png "$B/nacho-logo.png"
+	cp /usr/share/wallpapers/NachoOS/contents/images/1920x1080.png "$B/nacho-welcome.png"
+	sed -i \
+		-e 's/^\(\s*productName:\).*/\1         "Nacho OS"/' \
+		-e 's/^\(\s*shortProductName:\).*/\1    "Nacho OS"/' \
+		-e "s/^\(\s*version:\).*/\1             \"$VER\"/" \
+		-e "s/^\(\s*shortVersion:\).*/\1        \"$VER\"/" \
+		-e "s/^\(\s*versionedName:\).*/\1       \"Nacho OS $VER (Comodín)\"/" \
+		-e "s/^\(\s*shortVersionedName:\).*/\1  \"Nacho OS $VER\"/" \
+		-e 's/^\(\s*bootloaderEntryName:\).*/\1 "Nacho OS"/' \
+		-e 's/^\(\s*productUrl:\).*/\1          "https:\/\/www.debian.org\/"/' \
+		-e 's/^\(\s*productLogo:\).*/\1         "nacho-logo.png"/' \
+		-e 's/^\(\s*productIcon:\).*/\1         "nacho-logo.png"/' \
+		-e 's/^\(\s*productWelcome:\).*/\1      "nacho-welcome.png"/' \
+		"$B/branding.desc"
+fi
+for f in /usr/share/applications/calamares*.desktop /usr/share/applications/install-debian.desktop; do
+	[ -f "$f" ] || continue
+	sed -i -e 's/^Name=.*/Name=Instalar Nacho OS/' -e 's/^Icon=.*/Icon=nacho-os/' "$f"
+done

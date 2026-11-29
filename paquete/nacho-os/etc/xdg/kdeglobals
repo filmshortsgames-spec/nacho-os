@@ -1,0 +1,9 @@
+[General]
+ColorScheme=BreezeDark
+
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop
+AnimationDurationFactor=0.5
+
+[Icons]
+Theme=breeze-dark

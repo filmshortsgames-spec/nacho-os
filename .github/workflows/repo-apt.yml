@@ -1,0 +1,42 @@
+# Publica el repositorio apt de Nacho OS en GitHub Pages cada vez que cambia
+# el paquete (paquete/**). Las PCs con Nacho OS lo reciben con apt upgrade.
+name: Repositorio apt
+
+on:
+  push:
+    branches: [main]
+    paths: ["paquete/**", "tools/make-deb.sh", "tools/make-repo.sh", ".github/workflows/repo-apt.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Herramientas
+        run: sudo apt-get update && sudo apt-get install -y dpkg-dev apt-utils
+      - name: Construir el paquete
+        run: NACHO_REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}" ./tools/make-deb.sh
+      - name: Armar el repositorio
+        run: |
+          ./tools/make-repo.sh sitio
+          cp README.md sitio/ 2>/dev/null || true
+          printf '<meta charset="utf-8"><h1>Repositorio de Nacho OS</h1><p>Para usar: <code>sudo apt update &amp;&amp; sudo apt upgrade</code></p><p><a href="Packages">Paquetes</a></p>' > sitio/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+      - id: deploy
+        uses: actions/deploy-pages@v4

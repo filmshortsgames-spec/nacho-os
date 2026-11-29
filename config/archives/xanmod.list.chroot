@@ -1,0 +1,2 @@
+# Kernel XanMod (rama "main", compilado x86-64-v3). La llave la descarga build.sh.
+deb http://deb.xanmod.org trixie main

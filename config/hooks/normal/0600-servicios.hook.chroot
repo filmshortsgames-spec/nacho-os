@@ -1,0 +1,15 @@
+#!/bin/sh
+# Servicios generales del live/instalado (los de Nacho OS los activa el paquete).
+set -e
+systemctl enable sddm.service 2>/dev/null || true
+systemctl --global mask tracker-miner-fs-3.service 2>/dev/null || true
+# Crear (o regenerar) el initramfs con el tema de arranque. El kernel XanMod no
+# depende de initramfs-tools, así que puede haberse instalado antes y quedar sin initrd.
+for k in $(ls /lib/modules); do
+	if [ -e "/boot/initrd.img-$k" ]; then
+		update-initramfs -u -k "$k"
+	else
+		update-initramfs -c -k "$k"
+	fi
+	[ -e "/boot/initrd.img-$k" ] || { echo "ERROR: no se pudo crear el initrd de $k"; exit 1; }
+done

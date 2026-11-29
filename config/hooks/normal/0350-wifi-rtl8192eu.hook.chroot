@@ -1,0 +1,17 @@
+#!/bin/sh
+# Driver Wi-Fi USB Realtek RTL8192EU (TP-Link TL-WN823N), por DKMS desde
+# github.com/Mange/rtl8192eu-linux-driver. Si falla, queda rtl8xxxu del kernel.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+KVER=$(ls /lib/modules | sort -V | tail -n1)
+apt-get install -y dkms build-essential git bc "linux-headers-$KVER" || { echo "AVISO: sin headers para $KVER; se omite rtl8192eu."; exit 0; }
+SRC=/usr/src/rtl8192eu-1.0
+rm -rf "$SRC"
+git clone --depth 1 https://github.com/Mange/rtl8192eu-linux-driver "$SRC" || { echo "AVISO: no se pudo descargar rtl8192eu."; exit 0; }
+if dkms add -m rtl8192eu -v 1.0 && dkms install -m rtl8192eu -v 1.0 -k "$KVER"; then
+	printf 'blacklist rtl8xxxu\noptions 8192eu rtw_power_mgnt=0 rtw_enusbss=0\n' > /etc/modprobe.d/nacho-rtl8192eu.conf
+else
+	echo "AVISO: rtl8192eu no compiló; queda rtl8xxxu."
+	dkms remove -m rtl8192eu -v 1.0 --all >/dev/null 2>&1 || true
+	rm -rf "$SRC"
+fi

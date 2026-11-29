@@ -1,0 +1,35 @@
+#!/bin/sh
+# Nacho OS: ajustes de rendimiento que se aplican en cada arranque.
+# Para un perfil de ahorro: crea /etc/nacho-os/ahorro (vuelve a "balance").
+
+PERFIL=performance
+[ -e /etc/nacho-os/ahorro ] && PERFIL=balance
+
+# CPU: con amd-pstate activo, el governor "performance" fija EPP=performance.
+if [ "$PERFIL" = performance ]; then
+	for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+		[ -w "$g" ] && echo performance > "$g"
+	done
+else
+	for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+		[ -w "$g" ] && echo powersave > "$g"
+	done
+	for e in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+		[ -w "$e" ] && echo balance_performance > "$e"
+	done
+fi
+
+# Disco duro: desactivar el ahorro agresivo (APM) que estaciona el cabezal
+# y genera micro-cortes al abrir programas.
+for d in /dev/sd?; do
+	[ -b "$d" ] || continue
+	if [ "$(cat /sys/block/"${d##*/}"/queue/rotational 2>/dev/null)" = 1 ]; then
+		hdparm -B 254 -S 0 "$d" >/dev/null 2>&1 || true
+	fi
+done
+
+# Transparent Huge Pages sólo cuando la app lo pide (bueno para juegos y Blender
+# sin el costo de compactación constante).
+[ -w /sys/kernel/mm/transparent_hugepage/enabled ] && echo madvise > /sys/kernel/mm/transparent_hugepage/enabled
+[ -w /sys/kernel/mm/transparent_hugepage/defrag ] && echo defer+madvise > /sys/kernel/mm/transparent_hugepage/defrag
+exit 0

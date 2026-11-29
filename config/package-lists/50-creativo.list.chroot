@@ -1,0 +1,19 @@
+# --- Video ---
+kdenlive
+obs-studio
+handbrake
+# --- Imagen / diseño / 3D ---
+krita
+inkscape
+gimp
+darktable
+rawtherapee
+blender
+scribus
+fontforge
+# --- Audio (Reaper se descarga en un hook) ---
+audacity
+ardour
+lmms
+hydrogen
+calf-plugins

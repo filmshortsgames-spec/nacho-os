@@ -1,0 +1,19 @@
+#!/bin/sh
+# Nacho OS: instala apps extra de Flathub que no están en Debian.
+# Uso: nacho-extras            (instala todo)
+#      nacho-extras heroic     (sólo una)
+set -e
+flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+APPS="com.heroicgameslauncher.hgl net.davidotek.pupgui2 com.usebottles.bottles studio.kx.carla org.musescore.MuseScore org.synfig.SynfigStudio io.github.OpenToonz"
+case "$1" in
+	heroic) APPS=com.heroicgameslauncher.hgl ;;
+	protonup) APPS=net.davidotek.pupgui2 ;;
+	bottles) APPS=com.usebottles.bottles ;;
+	"") ;;
+	*) APPS="$1" ;;
+esac
+for a in $APPS; do
+	echo "==> $a"
+	flatpak install --user -y flathub "$a" || echo "No se pudo instalar $a"
+done
+echo "Listo. Carla, MuseScore, Synfig y OpenToonz quedan en el menú. Heroic = Epic/GOG, ProtonUp-Qt = Proton-GE para Steam, Bottles = programas de Windows."

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Primer inicio de sesión en Plasma: fondo, tema oscuro y sin indexador de archivos.
+FLAG="$HOME/.config/nacho-os-escritorio.done"
+[ -e "$FLAG" ] && exit 0
+sleep 4
+command -v plasma-apply-colorscheme >/dev/null && plasma-apply-colorscheme BreezeDark
+command -v plasma-apply-wallpaperimage >/dev/null && \
+	plasma-apply-wallpaperimage /usr/share/wallpapers/NachoOS/contents/images/1920x1080.png
+# Baloo (indexador) hace trabajar mucho al disco duro: apagado.
+command -v balooctl6 >/dev/null && balooctl6 disable
+command -v balooctl >/dev/null && balooctl disable
+mkdir -p "$HOME/.config" && touch "$FLAG"

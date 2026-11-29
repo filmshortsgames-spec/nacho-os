@@ -1,0 +1,11 @@
+[Unit]
+Description=Nacho OS - ajustes de rendimiento (CPU, disco, memoria)
+After=systemd-udev-settle.service local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nacho-tune
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

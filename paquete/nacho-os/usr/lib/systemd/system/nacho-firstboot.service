@@ -1,0 +1,11 @@
+[Unit]
+Description=Nacho OS - configuración del primer arranque
+After=local-fs.target
+ConditionPathExists=!/var/lib/nacho-os/firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nacho-firstboot
+
+[Install]
+WantedBy=multi-user.target

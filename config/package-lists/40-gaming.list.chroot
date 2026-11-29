@@ -1,0 +1,5 @@
+# --- Gaming (Steam se instala en un hook porque necesita i386) ---
+gamemode
+mangohud
+wine
+winetricks
