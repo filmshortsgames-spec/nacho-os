@@ -13,6 +13,7 @@ cp -a paquete/nacho-os "$R"
 
 # Llave de XanMod (pública). Se usa la guardada en paquete/llaves o se descarga.
 KEY=paquete/llaves/xanmod.asc
+mkdir -p paquete/llaves
 if [ ! -s "$KEY" ]; then
 	curl -fsSL -A "Mozilla/5.0" https://dl.xanmod.org/archive.key -o "$KEY" \
 	|| curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x86F7D09EE734E623" -o "$KEY" \
