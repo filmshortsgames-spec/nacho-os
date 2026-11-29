@@ -14,7 +14,14 @@ cp -a paquete/nacho-os "$R"
 # Llave de XanMod (pública). Se usa la guardada en paquete/llaves o se descarga.
 KEY=paquete/llaves/xanmod.asc
 if [ ! -s "$KEY" ]; then
-	curl -fsSL https://dl.xanmod.org/archive.key -o "$KEY" 2>/dev/null || rm -f "$KEY"
+	curl -fsSL -A "Mozilla/5.0" https://dl.xanmod.org/archive.key -o "$KEY" \
+	|| curl -fsSL "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0x86F7D09EE734E623" -o "$KEY" \
+	|| rm -f "$KEY"
+	# Comprobar que de verdad es la llave de XanMod
+	if [ -s "$KEY" ] && ! gpg --show-keys "$KEY" 2>/dev/null | grep -qi xanmod; then
+		echo "AVISO: la llave descargada no es de XanMod; se descarta." >&2
+		rm -f "$KEY"
+	fi
 fi
 if [ -s "$KEY" ]; then
 	install -D -m 0644 "$KEY" "$R/etc/apt/trusted.gpg.d/nacho-os-xanmod.asc"
