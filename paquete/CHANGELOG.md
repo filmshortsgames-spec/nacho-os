@@ -1,5 +1,12 @@
 # Historial de Nacho OS
 
+## 1.2.0
+- Nacho Kawaii (apagado de fábrica): personajes chibi originales que se asoman al abrir una ventana, saludan y se despiden al minimizar, y corazones/estrellas al hacer click.
+- Se maneja por terminal: `nacho-kawaii on`, `nacho-kawaii off`, `nacho-kawaii estado` (ver `nacho-kawaii ayuda`).
+- Seis personajes propios: Comodín (bufón), Mochi (conejita), Pixel (artista), Sora (gamer con auriculares), Luna (brujita) y Michi (gatito).
+- Tus propias imágenes (PNG, GIF animado, SVG o WebP) en `~/.local/share/nacho-kawaii/` se suman a las animaciones.
+- Apagado no corre nada. Prendido: no se muestra sobre juegos a pantalla completa y el detector de clicks sólo se despierta con los botones del mouse.
+
 ## 1.1.1
 - Primera versión publicada en el repositorio de GitHub Pages: desde aquí, `apt upgrade` trae las nuevas versiones.
 

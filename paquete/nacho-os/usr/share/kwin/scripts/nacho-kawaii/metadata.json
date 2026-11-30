@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [ { "Name": "Nacho OS" } ],
+        "Description": "Personajes chibi kawaii al abrir y minimizar ventanas y al hacer click. Se maneja con el comando nacho-kawaii.",
+        "EnabledByDefault": false,
+        "Icon": "nacho-os",
+        "Id": "nacho-kawaii",
+        "License": "GPL",
+        "Name": "Nacho Kawaii",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
