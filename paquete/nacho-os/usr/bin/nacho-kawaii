@@ -1,5 +1,6 @@
 #!/bin/sh
 # nacho-kawaii: prende o apaga los personajes chibi de Nacho OS.
+#               turns Nacho OS's chibi characters on or off.
 # Se usa como usuario normal (sin sudo), dentro de la sesión de Plasma.
 set -e
 
@@ -8,8 +9,17 @@ GRUPO="Script-$SCRIPT"
 CARPETA="${XDG_DATA_HOME:-$HOME/.local/share}/nacho-kawaii"
 SERVICIO=nacho-kawaii-clicks.service
 
+# Mensajes en español si el sistema está en español; si no, en inglés.
+IDIOMA="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+case "$IDIOMA" in es*) ES=1 ;; *) ES=0 ;; esac
+m() { if [ "$ES" = 1 ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
+
+# Las herramientas de KDE responden siempre igual, sin importar el idioma
+export LC_ALL=C
+
 ayuda() {
-	cat <<'AYUDA'
+	if [ "$ES" = 1 ]; then
+		cat <<'AYUDA'
 Uso: nacho-kawaii <orden>
 
   on                 Prende los personajes chibi (abrir, minimizar y clicks)
@@ -21,7 +31,9 @@ Uso: nacho-kawaii <orden>
   minimizar on|off   Animación al minimizar
   clicks on|off      Animación al hacer click
   juegos on|off      También encima de juegos a pantalla completa (viene en off)
-  tamano <píxeles>   Alto de los personajes (48 a 400, viene en 110)
+  tamano <píxeles>   Alto de los personajes (48 a 400, viene en 120)
+  personaje-clic <0-100>
+                     % de clicks en los que salta un personaje (viene en 40)
   pack mezcla|nacho|propio
                      Qué personajes usar: los de Nacho OS, los tuyos o ambos
   carpeta            Abre la carpeta para tus propias imágenes
@@ -29,6 +41,29 @@ Uso: nacho-kawaii <orden>
 Tus imágenes (PNG, GIF animado, SVG o WebP, con fondo transparente) van en:
   ~/.local/share/nacho-kawaii/
 AYUDA
+	else
+		cat <<'AYUDA'
+Usage: nacho-kawaii <command>
+
+  on                 Turn the chibi characters on (open, minimize and clicks)
+  off                Turn them off completely (nothing keeps running)
+  status             Show the current settings
+  test               Play a click animation now
+
+  windows on|off     Animation when a window opens
+  minimize on|off    Animation when minimizing
+  clicks on|off      Animation on mouse clicks
+  games on|off       Also over fullscreen games (off by default)
+  size <pixels>      Character height (48 to 400, default 120)
+  click-character <0-100>
+                     % of clicks where a character jumps out (default 40)
+  pack mix|nacho|own Which characters: Nacho OS's, yours, or both
+  folder             Open the folder for your own images
+
+Your images (PNG, animated GIF, SVG or WebP, transparent background) go in:
+  ~/.local/share/nacho-kawaii/
+AYUDA
+	fi
 }
 
 escribir() { kwriteconfig6 --file kwinrc --group "$GRUPO" --key "$1" "$2"; }
@@ -63,21 +98,29 @@ servicio_clicks() {
 
 on_off() {
 	case "$1" in
-	on | si | sí | true) echo true ;;
-	off | no | false) echo false ;;
-	*) echo "Usa on u off." >&2; exit 1 ;;
+	on | si | sí | yes | true | 1) echo true ;;
+	off | no | false | 0) echo false ;;
+	*) m "Usa on u off." "Use on or off." >&2; exit 1 ;;
 	esac
 }
 
-comprobar_sesion() {
-	if [ "$(id -u)" = 0 ]; then
-		echo "Ejecútalo como tu usuario, sin sudo." >&2
-		exit 1
-	fi
-	command -v kwriteconfig6 >/dev/null || { echo "Falta kwriteconfig6 (paquete libkf6config-bin)." >&2; exit 1; }
+numero() {
+	case "${1:-}" in
+	'' | *[!0-9]*) m "Indica un número, por ejemplo: nacho-kawaii $2 $3" "Give a number, for example: nacho-kawaii $2 $3" >&2; exit 1 ;;
+	esac
 }
 
-comprobar_sesion
+listo() { m "Listo." "Done."; }
+
+if [ "$(id -u)" = 0 ]; then
+	m "Ejecútalo como tu usuario, sin sudo." "Run it as your user, without sudo." >&2
+	exit 1
+fi
+command -v kwriteconfig6 >/dev/null || {
+	m "Falta kwriteconfig6 (sudo apt install libkf6config-bin)." "kwriteconfig6 is missing (sudo apt install libkf6config-bin)." >&2
+	exit 1
+}
+
 case "${1:-}" in
 on)
 	mkdir -p "$CARPETA"
@@ -85,65 +128,75 @@ on)
 	kwriteconfig6 --file kwinrc --group Plugins --key ${SCRIPT}Enabled true
 	recargar_kwin
 	servicio_clicks on
-	echo "Nacho Kawaii prendido. (=^･ω･^=)"
+	m "Nacho Kawaii prendido. (=^･ω･^=)" "Nacho Kawaii is on. (=^･ω･^=)"
 	if [ "$(leer Clicks true)" = true ] && ! id -nG | tr ' ' '\n' | grep -qx input; then
-		echo "Para las animaciones de click tu usuario tiene que estar en el grupo 'input':"
-		echo "  sudo adduser $(id -un) input   (y después cerrar sesión y volver a entrar)"
+		m "Para las animaciones de click tu usuario tiene que estar en el grupo 'input':" \
+		  "For click animations your user must be in the 'input' group:"
+		m "  sudo adduser $(id -un) input   (y después cerrar sesión y volver a entrar)" \
+		  "  sudo adduser $(id -un) input   (then log out and back in)"
 	fi
 	;;
 off)
 	kwriteconfig6 --file kwinrc --group Plugins --key ${SCRIPT}Enabled false
 	recargar_kwin
 	servicio_clicks off
-	echo "Nacho Kawaii apagado."
+	m "Nacho Kawaii apagado." "Nacho Kawaii is off."
 	;;
-estado)
-	if prendido; then echo "Estado:    prendido"; else echo "Estado:    apagado"; fi
-	echo "Ventanas:  $(leer Ventanas true)"
-	echo "Minimizar: $(leer Minimizar true)"
-	echo "Clicks:    $(leer Clicks true) (servicio: $(systemctl --user is-active $SERVICIO 2>/dev/null || true))"
-	echo "En juegos: $(leer EnJuegos false)"
-	echo "Tamaño:    $(leer Tamano 110) px"
-	echo "Pack:      $(leer Pack mezcla)"
+estado | status)
+	if prendido; then m "Estado:     prendido" "State:      on"; else m "Estado:     apagado" "State:      off"; fi
+	m "Ventanas:   $(leer Ventanas true)" "Windows:    $(leer Ventanas true)"
+	m "Minimizar:  $(leer Minimizar true)" "Minimize:   $(leer Minimizar true)"
+	m "Clicks:     $(leer Clicks true) ($(systemctl --user is-active $SERVICIO 2>/dev/null || true))" \
+	  "Clicks:     $(leer Clicks true) ($(systemctl --user is-active $SERVICIO 2>/dev/null || true))"
+	m "Personaje en clicks: $(leer ProbClic 40) %" "Character on clicks: $(leer ProbClic 40) %"
+	m "En juegos:  $(leer EnJuegos false)" "In games:   $(leer EnJuegos false)"
+	m "Tamaño:     $(leer Tamano 120) px" "Size:       $(leer Tamano 120) px"
+	m "Pack:       $(leer Pack mezcla)" "Pack:       $(leer Pack mezcla)"
 	n=$(find "$CARPETA" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.gif' -o -iname '*.svg' -o -iname '*.webp' \) 2>/dev/null | wc -l)
-	echo "Tus imágenes: $n en $CARPETA"
+	m "Tus imágenes: $n en $CARPETA" "Your images: $n in $CARPETA"
 	;;
-ventanas | minimizar | clicks | juegos)
+ventanas | windows | minimizar | minimize | clicks | juegos | games)
 	case "$1" in
-	ventanas) clave=Ventanas ;;
-	minimizar) clave=Minimizar ;;
+	ventanas | windows) clave=Ventanas ;;
+	minimizar | minimize) clave=Minimizar ;;
 	clicks) clave=Clicks ;;
-	juegos) clave=EnJuegos ;;
+	juegos | games) clave=EnJuegos ;;
 	esac
 	escribir "$clave" "$(on_off "${2:-}")"
 	aplicar
-	[ "$1" = clicks ] && servicio_clicks on
-	echo "Listo."
+	if [ "$clave" = Clicks ]; then servicio_clicks on; fi
+	listo
 	;;
-tamano | tamaño)
-	case "${2:-}" in
-	'' | *[!0-9]*) echo "Indica un número de píxeles, por ejemplo: nacho-kawaii tamano 140" >&2; exit 1 ;;
-	esac
+tamano | tamaño | size)
+	numero "${2:-}" "$1" 140
 	escribir Tamano "$2"
 	aplicar
-	echo "Listo."
+	listo
+	;;
+personaje-clic | click-character)
+	numero "${2:-}" "$1" 40
+	escribir ProbClic "$2"
+	aplicar
+	listo
 	;;
 pack)
 	case "${2:-}" in
-	mezcla | nacho | propio) escribir Pack "$2" ;;
-	*) echo "Usa: nacho-kawaii pack mezcla|nacho|propio" >&2; exit 1 ;;
+	mezcla | mix) escribir Pack mezcla ;;
+	nacho) escribir Pack nacho ;;
+	propio | own) escribir Pack propio ;;
+	*) m "Usa: nacho-kawaii pack mezcla|nacho|propio" "Use: nacho-kawaii pack mix|nacho|own" >&2; exit 1 ;;
 	esac
 	aplicar
-	echo "Listo."
+	listo
 	;;
-carpeta)
+carpeta | folder)
 	mkdir -p "$CARPETA"
 	escribir Carpeta "$CARPETA"
 	echo "$CARPETA"
-	command -v xdg-open >/dev/null && xdg-open "$CARPETA" >/dev/null 2>&1 &
+	if command -v xdg-open >/dev/null; then xdg-open "$CARPETA" >/dev/null 2>&1 & fi
 	;;
-probar)
-	prendido || { echo "Primero: nacho-kawaii on" >&2; exit 1; }
+probar | test)
+	prendido || { m "Primero: nacho-kawaii on" "First: nacho-kawaii on" >&2; exit 1; }
 	dbus-send --session --type=method_call --dest=org.kde.kglobalaccel /component/kwin \
 		org.kde.kglobalaccel.Component.invokeShortcut string:NachoKawaiiClic
 	;;
@@ -151,7 +204,7 @@ probar)
 	ayuda
 	;;
 *)
-	echo "Orden desconocida: $1" >&2
+	m "Orden desconocida: $1" "Unknown command: $1" >&2
 	ayuda >&2
 	exit 1
 	;;

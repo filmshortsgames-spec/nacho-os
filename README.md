@@ -111,25 +111,25 @@ REAPER funciona 60 días en modo evaluación; después pide una licencia (reaper
 
 ## Nacho Kawaii (personajes chibi, opcional)
 
-Viene **apagado**. Cuando está prendido, un personaje chibi se asoma por la esquina de cada ventana que abres, saluda y se despide cuando minimizas, y cada click suelta unos corazones y estrellitas (a veces con un personaje chiquito).
+Viene **apagado**. Cuando está prendido, al lado del puntero aparece un personaje chibi animado frame a frame: saluda y guiña cuando abres una ventana, se despide con ojos felices cuando minimizas, y en los clicks salen corazones y estrellitas (a veces con un personaje chiquito que salta).
 
 ```bash
 nacho-kawaii on          # prender
 nacho-kawaii off         # apagar del todo
 nacho-kawaii estado      # ver la configuración
-nacho-kawaii ayuda       # todas las opciones (ventanas, minimizar, clicks, tamano, pack, juegos)
+nacho-kawaii ayuda       # todas las opciones (ventanas, minimizar, clicks, tamano, personaje-clic, pack, juegos)
 ```
 
-Personajes incluidos, todos diseños propios de Nacho OS: **Comodín** (bufón), **Mochi** (conejita), **Pixel** (artista), **Sora** (gamer), **Luna** (brujita) y **Michi** (gatito).
+Personajes incluidos, todos diseños propios de Nacho OS, cada uno con 24 frames (hola, chau y salto): **Comodín** (bufón), **Mochi** (conejita), **Pixel** (artista), **Sora** (gamer), **Luna** (brujita) y **Michi** (gatito).
 
 **Tus propios personajes:** copia imágenes con fondo transparente (PNG, GIF animado, SVG o WebP) en `~/.local/share/nacho-kawaii/` (`nacho-kawaii carpeta` la abre). Se mezclan con los de Nacho OS; con `nacho-kawaii pack propio` salen sólo los tuyos. Esas imágenes quedan en tu PC: el paquete no trae ni sube nada de eso.
 
 **Rendimiento:**
 - Apagado, KWin no carga el script y no queda ningún proceso corriendo.
-- Prendido, cada animación es una ventanita transparente que existe sólo durante ~1 segundo y no recibe clicks. No aparece sobre juegos ni videos a pantalla completa (salvo `nacho-kawaii juegos on`).
+- Prendido, cada animación es una ventanita transparente que existe sólo durante ~1 segundo y no recibe clicks. Cada personaje es una sola imagen que se sube una vez a la GPU; cambiar de frame es sólo mover un recorte. No aparece sobre juegos ni videos a pantalla completa (salvo `nacho-kawaii juegos on`).
 - Los clicks los detecta `nacho-kawaii-clicks`, que le pide al kernel recibir **sólo** los botones del mouse: el movimiento no lo despierta, así que en reposo usa 0 % de CPU. Corre con prioridad `idle`. Necesita que tu usuario esté en el grupo `input` (Nacho OS ya lo hace). Los toques del touchpad sin botón físico no cuentan como click.
 
-Archivos: `/usr/share/kwin/scripts/nacho-kawaii/` (script de KWin), `/usr/share/nacho-kawaii/` (personajes y efectos, generados con `tools/gen_kawaii.py`), `/usr/bin/nacho-kawaii*`, `/usr/lib/systemd/user/nacho-kawaii-clicks.service`. Los ajustes quedan en `~/.config/kwinrc`, grupo `[Script-nacho-kawaii]`.
+Archivos: `/usr/share/kwin/scripts/nacho-kawaii/` (script de KWin), `/usr/share/nacho-kawaii/` (hojas de sprites y efectos, generados con `tools/gen_kawaii.py`), `/usr/bin/nacho-kawaii*`, `/usr/lib/systemd/user/nacho-kawaii-clicks.service`. Los ajustes quedan en `~/.config/kwinrc`, grupo `[Script-nacho-kawaii]`.
 
 ## Versiones y actualizaciones
 
@@ -168,5 +168,5 @@ config/package-lists/          paquetes por categoría
 config/archives/               backports + XanMod (sólo para compilar)
 config/hooks/normal/           Steam i386, opcionales, REAPER, Wi-Fi, Flathub, instalador
 branding/src/, tools/          logo, ícono y fondo en SVG y su generador
-tools/gen_kawaii.py            dibuja los personajes de Nacho Kawaii (SVG)
+tools/gen_kawaii.py            dibuja los personajes de Nacho Kawaii frame a frame (hojas de sprites PNG)
 ```

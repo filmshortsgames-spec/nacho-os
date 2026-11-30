@@ -10,7 +10,8 @@
       Ventanas=true|false    al abrir ventanas
       Minimizar=true|false   al minimizar
       Clicks=true|false      al hacer click (lo avisa nacho-kawaii-clicks)
-      Tamano=110             alto del personaje en píxeles
+      Tamano=120             alto del personaje en píxeles
+      ProbClic=40            % de clicks en los que salta un personaje
       Pack=mezcla|nacho|propio
       Carpeta=/home/usuario/.local/share/nacho-kawaii
       EnJuegos=false         también sobre ventanas a pantalla completa
@@ -27,7 +28,8 @@ Item {
     readonly property bool conMinimizar: leerBool("Minimizar", true)
     readonly property bool conClicks: leerBool("Clicks", true)
     readonly property bool enJuegos: leerBool("EnJuegos", false)
-    readonly property real tam: Math.max(48, Math.min(400, Number(KWin.readConfig("Tamano", 110))))
+    readonly property real tam: Math.max(48, Math.min(400, Number(KWin.readConfig("Tamano", 120))))
+    readonly property real probClic: Math.max(0, Math.min(100, Number(KWin.readConfig("ProbClic", 40)))) / 100
     readonly property string pack: String(KWin.readConfig("Pack", "mezcla"))
     readonly property string carpeta: String(KWin.readConfig("Carpeta", ""))
     readonly property string base: "/usr/share/nacho-kawaii"
@@ -42,8 +44,8 @@ Item {
     // ---------- imágenes ----------
     FolderListModel {
         id: personajesNacho
-        folder: "file://" + raiz.base + "/personajes"
-        nameFilters: ["*.svg", "*.png", "*.gif", "*.webp"]
+        folder: "file://" + raiz.base + "/sprites"
+        nameFilters: ["*.png"]
         showDirs: false
     }
     FolderListModel {
@@ -66,15 +68,18 @@ Item {
         return r;
     }
 
+    // { url, sprite }: sprite = hoja de frames de Nacho OS; si no, imagen suelta tuya
     function personajeAlAzar() {
+        const nacho = urls(personajesNacho).map(u => ({ url: u, sprite: true }));
+        const propios = urls(personajesPropios).map(u => ({ url: u, sprite: false }));
         let lista = [];
         if (pack !== "propio")
-            lista = lista.concat(urls(personajesNacho));
+            lista = lista.concat(nacho);
         if (pack !== "nacho")
-            lista = lista.concat(urls(personajesPropios));
+            lista = lista.concat(propios);
         if (lista.length === 0)
-            lista = urls(personajesNacho);
-        return lista.length ? lista[Math.floor(Math.random() * lista.length)] : "";
+            lista = nacho;
+        return lista.length ? lista[Math.floor(Math.random() * lista.length)] : null;
     }
 
     // ---------- ventanitas de animación (se reutilizan) ----------
@@ -106,16 +111,26 @@ Item {
         return w.normalWindow || w.dialog;
     }
 
-    function zonaDe(w) {
-        return (w && w.output) ? w.output.geometry : Qt.rect(0, 0, Workspace.virtualScreenSize.width, Workspace.virtualScreenSize.height);
+    // La pantalla donde está el puntero
+    function zonaDelPuntero() {
+        const c = Workspace.cursorPos;
+        const pantallas = Workspace.screens;
+        for (let i = 0; i < pantallas.length; i++) {
+            const g = pantallas[i].geometry;
+            if (c.x >= g.x && c.x < g.x + g.width && c.y >= g.y && c.y < g.y + g.height)
+                return g;
+        }
+        return Qt.rect(0, 0, Workspace.virtualScreenSize.width, Workspace.virtualScreenSize.height);
     }
 
-    function lanzar(tipo, cx, cy, zona, conPersonaje) {
+    // Todas las animaciones salen al lado del puntero
+    function lanzar(tipo, conPersonaje) {
         const e = escenaLibre();
         if (!e)
             return;
-        const url = conPersonaje ? personajeAlAzar() : "";
-        e.lanzar(tipo, cx, cy, url, zona, tam, urls(efectosNacho), conPersonaje && url !== "");
+        const c = Workspace.cursorPos;
+        const quien = conPersonaje ? personajeAlAzar() : null;
+        e.lanzar(tipo, c.x, c.y, quien, zonaDelPuntero(), tam, urls(efectosNacho), conPersonaje);
     }
 
     // ---------- eventos ----------
@@ -125,8 +140,7 @@ Item {
         const fn = function () {
             if (!raiz.conMinimizar || !w.minimized || raiz.juegoEnPantalla())
                 return;
-            const g = w.frameGeometry;
-            raiz.lanzar("minimizar", g.x + g.width / 2, g.y + g.height / 2, raiz.zonaDe(w), true);
+            raiz.lanzar("minimizar", true);
         };
         w.minimizedChanged.connect(fn);
         vigiladas.push([w, fn]);
@@ -146,10 +160,7 @@ Item {
             raiz.vigilar(w);
             if (!raiz.conVentanas || !raiz.esVentanaDeUsuario(w) || w.fullScreen || raiz.juegoEnPantalla())
                 return;
-            const g = w.frameGeometry;
-            // El personaje se asoma por una esquina de abajo de la ventana nueva
-            const lado = Math.random() < 0.5 ? 0.18 : 0.82;
-            raiz.lanzar("abrir", g.x + g.width * lado, g.y + g.height, raiz.zonaDe(w), true);
+            raiz.lanzar("abrir", true);
         }
     }
 
@@ -164,9 +175,8 @@ Item {
             if (ahora - raiz.ultimoClic < 120)
                 return;
             raiz.ultimoClic = ahora;
-            const c = Workspace.cursorPos;
-            // De vez en cuando se asoma un personaje chiquito junto al click
-            raiz.lanzar("clic", c.x, c.y, Qt.rect(0, 0, Workspace.virtualScreenSize.width, Workspace.virtualScreenSize.height), Math.random() < 0.2);
+            // En parte de los clicks salta un personaje chiquito junto al puntero
+            raiz.lanzar("clic", Math.random() < raiz.probClic);
         }
     }
 

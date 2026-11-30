@@ -1,10 +1,12 @@
 /*
-    Nacho Kawaii: una ventanita transparente que KWin dibuja encima de todo.
-    No recibe clicks (outputOnly) ni foco, y sólo existe mientras dura la
-    animación: al terminar se oculta y KWin la deja de componer.
+    Nacho Kawaii: una ventanita transparente que KWin dibuja encima de todo,
+    al lado del puntero. No recibe clicks (outputOnly) ni foco, y sólo existe
+    mientras dura la animación: al terminar se oculta y KWin deja de componerla.
 
-    Toda la animación sale de un único número (p, de 0 a 1): cada elemento
-    calcula su posición, tamaño y opacidad a partir de él.
+    Los personajes de Nacho OS son hojas de sprites (8 frames x 3 filas):
+      fila 0 "hola", fila 1 "chau", fila 2 "salto".
+    La hoja se sube una sola vez a la GPU y cada frame es sólo un recorte.
+    Toda la animación sale de un único número, p (0 → 1).
 */
 import QtQuick
 import QtQuick.Window
@@ -17,14 +19,23 @@ Window {
 
     property bool ocupada: false
     property string tipo: "abrir"          // abrir | minimizar | clic
-    property url personaje
+    property var personaje: null           // { url, sprite }
     property bool conPersonaje: true
-    property real tam: 110                 // alto del personaje en píxeles
-    property real p: 0                     // progreso de la animación
+    property real tam: 120                 // alto del personaje en píxeles
+    property real p: 0
     property real duracion: 1000
     readonly property real t: p * duracion // milisegundos transcurridos
-    property real semilla: 0               // para variar los efectos de cada vez
-    property var efectos: []               // urls de corazón, estrella, brillo, pata
+    property real semilla: 0
+    property var efectos: []
+    property bool espejo: false            // mira hacia la izquierda
+    property real anclaX: 0                // dónde está el puntero dentro de la ventana
+    property real anclaY: 0
+
+    // hojas de sprites de Nacho OS
+    readonly property int frameW: 240
+    readonly property int frameH: 300
+    readonly property int frames: 8
+    readonly property int fps: 12
 
     title: "nacho-kawaii"
     flags: Qt.BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowTransparentForInput
@@ -32,52 +43,52 @@ Window {
     color: "transparent"
     visible: false
 
-    // ---------- utilidades de easing ----------
     function lim(v) { return Math.max(0, Math.min(1, v)); }
     function tramo(desde, hasta) { return lim((t - desde) / (hasta - desde)); }
     function outBack(x) { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
     function outCubic(x) { return 1 - Math.pow(1 - x, 3); }
 
-    /* Lanza una animación.
-       cx, cy: punto de referencia en coordenadas globales.
-       zona: rectángulo de la pantalla (para no salirse). */
-    function lanzar(nuevoTipo, cx, cy, url, zona, tamano, efectosUrls, mostrarPersonaje) {
+    /* cx, cy: posición del puntero (global). zona: pantalla donde está. */
+    function lanzar(nuevoTipo, cx, cy, quien, zona, tamano, efectosUrls, mostrarPersonaje) {
         tipo = nuevoTipo;
-        tam = tamano;
-        personaje = url;
+        personaje = quien;
         efectos = efectosUrls;
-        conPersonaje = mostrarPersonaje;
+        conPersonaje = mostrarPersonaje && quien !== null;
         semilla = Math.random() * Math.PI * 2;
-        let w, h, x0, y0;
-        if (tipo === "abrir") {
-            duracion = 1500;
-            w = tam * 2.4; h = tam * 2.2;
-            x0 = cx - w / 2; y0 = cy - h + tam * 0.25;
-        } else if (tipo === "minimizar") {
-            duracion = 1400;
-            w = tam * 2.2; h = tam * 3.4;
-            x0 = cx - w / 2; y0 = cy - tam * 1.2;
-        } else {
-            duracion = conPersonaje ? 950 : 650;
-            w = tam * 1.8; h = tam * 1.8;
+        tam = tipo === "clic" ? tamano * 0.6 : tamano;
+        duracion = tipo === "abrir" ? 1400 : (tipo === "minimizar" ? 1250 : (conPersonaje ? 900 : 650));
+
+        // La ventana cubre el personaje + espacio para las partículas.
+        const w = Math.round(tam * 2.3), h = Math.round(tam * 2.1);
+        width = w; height = h;
+        // El personaje se para abajo a la derecha del puntero, sin taparlo.
+        // Si no entra en la pantalla, pasa al otro lado.
+        const sep = 18;
+        espejo = cx + sep + tam * 0.9 > zona.x + zona.width;
+        const abajo = cy + tam * 0.75 < zona.y + zona.height;
+        const pieX = espejo ? cx - sep - tam * 0.4 : cx + sep + tam * 0.4;   // centro del personaje
+        const pieY = abajo ? cy + tam * 0.75 : cy - 12;                       // dónde apoya los pies
+        let x0 = pieX - w / 2, y0 = pieY - h + tam * 0.25;
+        if (tipo === "clic") {         // en el click, la explosión va centrada en el puntero
             x0 = cx - w / 2; y0 = cy - h / 2;
         }
-        if (zona) {
-            x0 = Math.max(zona.x, Math.min(x0, zona.x + zona.width - w));
-            y0 = Math.max(zona.y, Math.min(y0, zona.y + zona.height - h));
-        }
-        width = Math.round(w); height = Math.round(h);
+        x0 = Math.max(zona.x, Math.min(x0, zona.x + zona.width - w));
+        y0 = Math.max(zona.y, Math.min(y0, zona.y + zona.height - h));
         x = Math.round(x0); y = Math.round(y0);
-        // Punto de origen dentro de la ventana (por si se movió para no salirse)
-        origenX = cx - x;
-        origenY = cy - y;
+        anclaX = cx - x; anclaY = cy - y;
+        pieLocalX = pieX - x; pieLocalY = pieY - y;
+        if (tipo === "clic") {
+            pieLocalX = anclaX + (espejo ? -1 : 1) * tam * 0.75;
+            pieLocalY = anclaY + tam * 0.55;
+        }
+
         ocupada = true;
         p = 0;
         visible = true;
         animacion.restart();
     }
-    property real origenX: width / 2
-    property real origenY: height / 2
+    property real pieLocalX: width / 2
+    property real pieLocalY: height
 
     NumberAnimation {
         id: animacion
@@ -88,41 +99,42 @@ Window {
         onFinished: {
             escena.visible = false;
             escena.ocupada = false;
-            escena.personaje = "";
+            escena.personaje = null;
         }
     }
 
-    // ---------- partículas (corazones, estrellas, brillos) ----------
+    // ---------- partículas ----------
     Repeater {
-        model: escena.tipo === "clic" ? 6 : (escena.tipo === "abrir" ? 5 : 3)
+        model: escena.tipo === "clic" ? 7 : 5
         delegate: Image {
             required property int index
-            readonly property real ang: escena.semilla + index * (Math.PI * 2 / (escena.tipo === "clic" ? 6 : 5))
-            readonly property real s: escena.tipo === "clic" ? escena.outCubic(escena.p * escena.duracion / 650 > 1 ? 1 : escena.p * escena.duracion / 650)
-                                     : escena.tipo === "abrir" ? escena.outCubic(escena.tramo(120, 900))
-                                     : escena.tramo(250 + index * 120, 1100 + index * 120)
-            readonly property real lado: escena.tipo === "clic" ? escena.tam * 0.32 : escena.tam * 0.28
+            readonly property int n: escena.tipo === "clic" ? 7 : 5
+            readonly property real ang: escena.semilla + index * (Math.PI * 2 / n)
+            readonly property real s: escena.tipo === "clic" ? escena.outCubic(escena.tramo(0, 600))
+                                     : escena.tipo === "abrir" ? escena.outCubic(escena.tramo(80 + index * 40, 900 + index * 40))
+                                     : escena.tramo(200 + index * 110, 1050 + index * 40)
+            readonly property real lado: escena.tipo === "clic" ? escena.tam * 0.42 : escena.tam * 0.24
             source: escena.efectos.length ? escena.efectos[(index + Math.floor(escena.semilla * 10)) % escena.efectos.length] : ""
-            sourceSize.width: lado
-            sourceSize.height: lado
+            sourceSize.width: 64
+            sourceSize.height: 64
             width: lado; height: lado
             smooth: true
             visible: s > 0 && s < 1
             opacity: 1 - s * s
-            scale: 0.4 + 0.8 * s
-            rotation: (index % 2 ? 1 : -1) * 40 * s
+            scale: 0.35 + 0.85 * s
+            rotation: (index % 2 ? 1 : -1) * 50 * s
             x: {
-                if (escena.tipo === "minimizar")
-                    return escena.width / 2 + (index - 1) * escena.tam * 0.45 + Math.sin(s * 6 + index) * 10 - lado / 2;
-                const r = (escena.tipo === "clic" ? escena.tam * 0.62 : escena.tam * 0.95) * s;
-                const cx = escena.tipo === "clic" ? escena.origenX : escena.origenX;
+                if (escena.tipo === "minimizar")   // corazones que suben
+                    return escena.pieLocalX + (index - 2) * escena.tam * 0.25 + Math.sin(s * 7 + index) * 8 - lado / 2;
+                const cx = escena.tipo === "clic" ? escena.anclaX : escena.pieLocalX;
+                const r = (escena.tipo === "clic" ? escena.tam * 1.0 : escena.tam * 0.75) * s;
                 return cx + Math.cos(ang) * r - lado / 2;
             }
             y: {
                 if (escena.tipo === "minimizar")
-                    return escena.tam * 1.1 - s * escena.tam * 1.0 - lado / 2;
-                const r = (escena.tipo === "clic" ? escena.tam * 0.62 : escena.tam * 0.75) * s;
-                const cy = escena.tipo === "clic" ? escena.origenY : escena.height - escena.tam * 0.6;
+                    return escena.pieLocalY - escena.tam * 0.6 - s * escena.tam * 0.9 - lado / 2;
+                const cy = escena.tipo === "clic" ? escena.anclaY : escena.pieLocalY - escena.tam * 0.55;
+                const r = (escena.tipo === "clic" ? escena.tam * 1.0 : escena.tam * 0.6) * s;
                 return cy + Math.sin(ang) * r - lado / 2;
             }
         }
@@ -132,85 +144,88 @@ Window {
     Item {
         id: chibi
         visible: escena.conPersonaje && escena.ocupada
-        readonly property real alto: escena.tipo === "clic" ? escena.tam * 0.6 : escena.tam
-        width: alto * 0.84
-        height: alto
-        transformOrigin: Item.Bottom
+        readonly property bool esSprite: escena.personaje !== null && escena.personaje.sprite === true
+        readonly property int fila: escena.tipo === "abrir" ? 0 : (escena.tipo === "minimizar" ? 1 : 2)
+        // frame actual: la animación se reproduce una vez y se queda en el último
+        readonly property int frame: Math.min(escena.frames - 1, Math.floor(escena.t * escena.fps * (escena.tipo === "clic" ? 1.4 : 1) / 1000))
+        readonly property real k: escena.tam / escena.frameH
 
-        x: {
-            if (escena.tipo === "clic")
-                return escena.origenX - width / 2 + escena.tam * 0.35;
-            return escena.origenX - width / 2;
-        }
+        width: escena.frameW * k
+        height: escena.tam
+        x: escena.pieLocalX - width / 2
         y: {
-            const t = escena.t;
-            if (escena.tipo === "abrir") {
-                const salto = (t > 350 && t < 700) ? Math.sin(Math.PI * (t - 350) / 350) * escena.tam * 0.18 : 0;
-                return escena.height - height - escena.tam * 0.05 - salto;
+            let y0 = escena.pieLocalY - height;
+            if (escena.tipo === "minimizar")   // al final se hunde mientras se despide
+                y0 += escena.tramo(800, 1250) * escena.tam * 0.35;
+            if (!esSprite && escena.tipo !== "clic") {   // imágenes propias: un saltito
+                const tt = escena.t;
+                if (tt > 250 && tt < 650) y0 -= Math.sin(Math.PI * (tt - 250) / 400) * escena.tam * 0.18;
             }
-            if (escena.tipo === "minimizar") {
-                const base = escena.tam * 0.25;
-                const caida = escena.tramo(750, 1400);
-                const salto = (t > 600 && t < 900) ? Math.sin(Math.PI * (t - 600) / 300) * escena.tam * 0.2 : 0;
-                return base - salto + caida * caida * (escena.height - escena.tam * 0.6);
-            }
-            return escena.origenY - height * 1.05;
+            return y0;
         }
+        transformOrigin: Item.Bottom
         scale: {
-            const t = escena.t;
-            if (escena.tipo === "abrir") {
-                if (t < 350) return escena.outBack(t / 350);
-                if (t > 1200) return 1 - 0.5 * escena.tramo(1200, 1500);
-                return 1;
-            }
-            if (escena.tipo === "minimizar") {
-                if (t < 280) return escena.outBack(t / 280);
-                return 1 - 0.6 * escena.tramo(750, 1400);
-            }
-            if (t < 220) return escena.outBack(t / 220);
+            const tt = escena.t;
+            if (tt < 200) return escena.outBack(tt / 200);
+            if (escena.tipo === "minimizar") return 1 - 0.5 * escena.tramo(800, 1250);
             return 1;
         }
         opacity: {
-            if (escena.tipo === "abrir") return 1 - escena.tramo(1200, 1500);
-            if (escena.tipo === "minimizar") return 1 - escena.tramo(1000, 1400);
-            return 1 - escena.tramo(650, 950);
+            if (escena.tipo === "abrir") return 1 - escena.tramo(1100, 1400);
+            if (escena.tipo === "minimizar") return 1 - escena.tramo(950, 1250);
+            return 1 - escena.tramo(650, 900);
         }
         rotation: {
-            const t = escena.t;
-            // saludo: se balancea de un lado a otro y se calma
-            if (escena.tipo === "abrir" && t > 350 && t < 1150) {
-                const x = (t - 350) / 800;
-                return 9 * Math.sin(x * Math.PI * 4) * (1 - x);
+            if (esSprite) return 0;
+            // imágenes propias (sin frames): se balancean
+            const tt = escena.t;
+            if (tt > 200 && tt < 1000) {
+                const x = (tt - 200) / 800;
+                return 10 * Math.sin(x * Math.PI * 4) * (1 - x);
             }
-            if (escena.tipo === "minimizar" && t > 280 && t < 750) {
-                const x = (t - 280) / 470;
-                return 12 * Math.sin(x * Math.PI * 3) * (1 - x);
-            }
-            if (escena.tipo === "minimizar" && t >= 750)
-                return -25 * escena.tramo(750, 1400);
             return 0;
         }
+        // mirar hacia el puntero
+        transform: Scale { origin.x: chibi.width / 2; xScale: (chibi.esSprite && !escena.espejo) ? -1 : 1 }
 
+        // hoja de sprites: recorte de un frame
+        Item {
+            anchors.fill: parent
+            clip: true
+            visible: chibi.esSprite
+            Image {
+                source: chibi.esSprite ? escena.personaje.url : ""
+                width: escena.frameW * escena.frames * chibi.k
+                height: escena.frameH * 3 * chibi.k
+                x: -chibi.frame * escena.frameW * chibi.k
+                y: -chibi.fila * escena.frameH * chibi.k
+                smooth: true
+                mipmap: true
+            }
+        }
+
+        // imágenes propias (PNG, SVG, WebP o GIF animado)
         Loader {
             anchors.fill: parent
-            active: chibi.visible
-            sourceComponent: String(escena.personaje).toLowerCase().endsWith(".gif") ? gif : imagen
+            active: chibi.visible && !chibi.esSprite
+            sourceComponent: escena.personaje && String(escena.personaje.url).toLowerCase().endsWith(".gif") ? gif : imagen
         }
         Component {
             id: imagen
             Image {
-                source: escena.personaje
-                sourceSize.height: chibi.alto
+                source: escena.personaje ? escena.personaje.url : ""
+                sourceSize.height: escena.tam * 2
                 fillMode: Image.PreserveAspectFit
+                verticalAlignment: Image.AlignBottom
                 smooth: true
-                asynchronous: false
             }
         }
         Component {
             id: gif
             AnimatedImage {
-                source: escena.personaje
+                source: escena.personaje ? escena.personaje.url : ""
                 fillMode: Image.PreserveAspectFit
+                verticalAlignment: Image.AlignBottom
                 playing: true
             }
         }
