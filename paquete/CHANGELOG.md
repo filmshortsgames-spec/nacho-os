@@ -1,5 +1,8 @@
 # Historial de Nacho OS
 
+## 1.2.1
+- Arreglo: instalar el paquete sobre Nacho OS 1.0 fallaba en sistemas en español ("entra en conflicto con desviación local de /usr/lib/os-release").
+
 ## 1.2.0
 - Nacho Kawaii (apagado de fábrica): personajes chibi originales que se asoman al abrir una ventana, saludan y se despiden al minimizar, y corazones/estrellas al hacer click.
 - Se maneja por terminal: `nacho-kawaii on`, `nacho-kawaii off`, `nacho-kawaii estado` (ver `nacho-kawaii ayuda`).
