@@ -1,0 +1,18 @@
+Package: chibi-letters
+Version: @VERSION@
+Architecture: all
+Maintainer: Nacho OS <nacho-os@localhost>
+Section: graphics
+Priority: optional
+Depends: python3 (>= 3.9), python3-pyqt6.qtsvg | python3-pyqt5.qtsvg, python3-pyqt6 | python3-pyqt5
+Recommends: fonts-comic-neue
+Homepage: https://github.com/filmshortsgames-spec/nacho-os
+Description: Cartitas estilo cartoon con personajes chibi
+ Chibi Letters Generator arma una imagen de una carta: escribís el mensaje,
+ elegís papel, stickers y un personaje chibi (vienen seis: Comodín, Mochi,
+ Pixel, Sora, Luna y Michi) o armás el tuyo con el editor por piezas
+ (peinado, ojos, boca, ropa, gorros, objetos, pose y colores).
+ .
+ Guarda en PNG o JPEG, o copia la carta al portapapeles. Funciona en
+ cualquier sistema basado en Debian con Qt 5 o Qt 6; se integra con KDE
+ Plasma (íconos y diálogos del tema).

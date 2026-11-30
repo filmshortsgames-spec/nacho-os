@@ -29,8 +29,10 @@ preparar_kernel() {
 preparar_paquete() {
 	echo "==> Construyendo el paquete nacho-os $VERSION"
 	[ -s config/archives/xanmod.key.chroot ] && cp config/archives/xanmod.key.chroot paquete/llaves/xanmod.asc
-	find config/packages.chroot -name 'nacho-os_*.deb' -delete
+	find config/packages.chroot \( -name 'nacho-os_*.deb' -o -name 'chibi-letters_*.deb' \) -delete
 	DEB=$(./tools/make-deb.sh)
+	cp "$DEB" config/packages.chroot/
+	DEB=$(./tools/make-deb-chibi.sh)
 	cp "$DEB" config/packages.chroot/
 }
 

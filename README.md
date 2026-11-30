@@ -131,6 +131,26 @@ Personajes incluidos, todos diseños propios de Nacho OS, cada uno con 24 frames
 
 Archivos: `/usr/share/kwin/scripts/nacho-kawaii/` (script de KWin), `/usr/share/nacho-kawaii/` (hojas de sprites y efectos, generados con `tools/gen_kawaii.py`), `/usr/bin/nacho-kawaii*`, `/usr/lib/systemd/user/nacho-kawaii-clicks.service`. Los ajustes quedan en `~/.config/kwinrc`, grupo `[Script-nacho-kawaii]`.
 
+## Chibi Letters Generator (cartitas con personajes chibi)
+
+![Chibi Letters Generator](apps/chibi-letters/captura.png)
+
+App para armar una imagen de una carta estilo cartoon: escribís el encabezado, el mensaje y la firma, elegís papel (8 estilos), formato (horizontal, vertical o cuadrado), letra y stickers, y le sumás un personaje chibi con un globito de diálogo y una estampilla con su cara. Se guarda en PNG/JPEG o se copia al portapapeles (`Ctrl+Shift+C`) para pegarla en un chat.
+
+- **Personajes incluidos:** los seis de Nacho Kawaii (Comodín, Mochi, Pixel, Sora, Luna y Michi).
+- **Editor de personajes propio**, por piezas: persona o gatito, piel, 8 peinados, color de pelo, 7 tipos de ojos y su color, 6 bocas, cachetes, anteojos, 10 cosas para la cabeza (gorro de bufón, orejas de conejo, boina, auriculares, sombrero de brujita, moño, corona…), 7 ropas con dos colores, algo en la mano y 5 poses. El botón *Sorprendeme* arma uno al azar. Todos los dibujos son originales.
+- Tus personajes se guardan en `~/.local/share/chibi-letters/personajes/` y se pueden exportar/importar como archivos `.chibi` para compartirlos.
+- Desde la terminal: `chibi-letters --exportar carta.png [--personaje Mochi]` guarda la última carta sin abrir la ventana.
+
+Es un paquete aparte (`chibi-letters`) que **no depende de Nacho OS**: funciona en Debian 11+, Ubuntu 22.04+, Mint y derivadas, con Qt 6 o Qt 5. En Nacho OS llega con `apt upgrade` (lo trae `nacho-os` 1.4.0). En otra distro:
+
+```bash
+echo "deb [trusted=yes] https://filmshortsgames-spec.github.io/nacho-os ./" | sudo tee /etc/apt/sources.list.d/chibi-letters.list
+sudo apt update && sudo apt install chibi-letters
+```
+
+Código en `apps/chibi-letters/` (Python + PyQt, el dibujo de los personajes en `chibi_letters/chibi.py`); el paquete se arma con `./tools/make-deb-chibi.sh`.
+
 ## Versiones y actualizaciones
 
 Todo lo propio de Nacho OS (ajustes de rendimiento, logo, fondo, tema de arranque, scripts `nacho-*`, servicios y repositorios) vive en un paquete Debian llamado **`nacho-os`**. Una versión nueva de Nacho OS es una versión nueva de ese paquete, así que **no hace falta reinstalar**:
@@ -168,5 +188,6 @@ config/package-lists/          paquetes por categoría
 config/archives/               backports + XanMod (sólo para compilar)
 config/hooks/normal/           Steam i386, opcionales, REAPER, Wi-Fi, Flathub, instalador
 branding/src/, tools/          logo, ícono y fondo en SVG y su generador
+apps/chibi-letters/            app Chibi Letters Generator (paquete chibi-letters, tools/make-deb-chibi.sh)
 tools/gen_kawaii.py            dibuja los personajes de Nacho Kawaii frame a frame (hojas de sprites PNG)
 ```

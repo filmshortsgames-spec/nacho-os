@@ -1,0 +1,7 @@
+#!/usr/bin/python3
+"""Chibi Letters Generator: cartitas estilo cartoon con personajes chibi."""
+import sys
+sys.dont_write_bytecode = True  # no dejar __pycache__ en /usr/share
+sys.path.insert(0, "/usr/share/chibi-letters")
+from chibi_letters.app import main
+sys.exit(main())

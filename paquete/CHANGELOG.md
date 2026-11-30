@@ -1,5 +1,8 @@
 # Historial de Nacho OS
 
+## 1.4.0
+- Nueva app: **Chibi Letters Generator** (`chibi-letters`), para hacer cartitas estilo cartoon con un personaje chibi (los de Nacho Kawaii o uno propio armado en su editor). Llega con `apt upgrade`; si no aparece, `sudo apt install chibi-letters`.
+
 ## 1.3.0
 - Nacho Kawaii con animaciones de verdad: cada personaje tiene 24 frames dibujados (saluda y guiña al abrir una ventana, se despide con ojos felices al minimizar, salta en los clicks).
 - Las animaciones aparecen al lado del puntero, mirando hacia él, sin taparlo y sin salirse de la pantalla.

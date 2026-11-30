@@ -5,7 +5,7 @@ name: Repositorio apt
 on:
   push:
     branches: [main]
-    paths: ["paquete/**", "tools/make-deb.sh", "tools/make-repo.sh", ".github/workflows/repo-apt.yml"]
+    paths: ["paquete/**", "apps/**", "tools/make-deb.sh", "tools/make-deb-chibi.sh", "tools/make-repo.sh", ".github/workflows/repo-apt.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,12 +28,15 @@ jobs:
       - name: Herramientas
         run: sudo apt-get update && sudo apt-get install -y dpkg-dev apt-utils
       - name: Construir el paquete
-        run: NACHO_REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}" ./tools/make-deb.sh
+        run: |
+          NACHO_REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}" ./tools/make-deb.sh
+          ./tools/make-deb-chibi.sh
       - name: Armar el repositorio
         run: |
           ./tools/make-repo.sh sitio
           cp README.md sitio/ 2>/dev/null || true
-          printf '<meta charset="utf-8"><h1>Repositorio de Nacho OS</h1><p>Para usar: <code>sudo apt update &amp;&amp; sudo apt upgrade</code></p><p><a href="Packages">Paquetes</a></p>' > sitio/index.html
+          URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          printf '<meta charset="utf-8"><h1>Repositorio de Nacho OS</h1><p>Para usar: <code>sudo apt update &amp;&amp; sudo apt upgrade</code></p><h2>Chibi Letters Generator en otras distros (Debian, Ubuntu, Mint...)</h2><pre>echo "deb [trusted=yes] %s ./" | sudo tee /etc/apt/sources.list.d/chibi-letters.list\nsudo apt update &amp;&amp; sudo apt install chibi-letters</pre><p>O descargar <a href="%s">el .deb</a>.</p><p><a href="Packages">Paquetes</a></p>' "$URL" "$(cd sitio && ls chibi-letters_*.deb | tail -1)" > sitio/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
