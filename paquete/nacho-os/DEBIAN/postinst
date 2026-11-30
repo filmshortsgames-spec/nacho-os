@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+# Salidas de dpkg y demás herramientas siempre en inglés, sin importar el idioma del sistema
+export LC_ALL=C
 
 VERSION_PKG=$(dpkg-query -W -f='${Version}' nacho-os 2>/dev/null || echo 0)
 VERSION_CORTA=$(echo "$VERSION_PKG" | cut -d. -f1,2)
@@ -11,7 +13,7 @@ if [ -d /run/systemd/system ]; then SYSTEMD_ACTIVO=1; fi
 sin_dueno() { ! dpkg -S "$1" >/dev/null 2>&1; }
 
 os_release() {
-	if dpkg-divert --list /usr/lib/os-release | grep -q 'local diversion'; then
+	if [ "$(dpkg-divert --listpackage /usr/lib/os-release)" = LOCAL ]; then
 		# Nacho OS 1.0 desvió el archivo "a mano"; pasa a estar a cargo del paquete
 		rm -f /usr/lib/os-release
 		dpkg-divert --local --rename --remove /usr/lib/os-release >/dev/null
