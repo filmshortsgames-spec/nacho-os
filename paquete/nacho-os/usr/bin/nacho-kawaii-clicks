@@ -1,0 +1,157 @@
+#!/usr/bin/python3
+"""nacho-kawaii-clicks: avisa a KWin de cada click del mouse.
+
+Lee los botones del mouse directo del kernel (/dev/input, grupo `input`) y
+en cada click "toca" el atajo NachoKawaiiClic del script de KWin, que dibuja
+la animación donde está el puntero.
+
+Para no gastar CPU, le pide al kernel (EVIOCSMASK) que a este proceso le
+mande sólo los botones: el movimiento del mouse no lo despierta nunca, ni
+siquiera con mouses gamer de 1000 Hz. Sin clicks, el proceso duerme.
+"""
+import fcntl
+import glob
+import os
+import select
+import struct
+import subprocess
+import sys
+import time
+
+EV_SYN, EV_KEY, EV_REL, EV_ABS, EV_MSC = 0, 1, 2, 3, 4
+BTN_LEFT, BTN_RIGHT, BTN_MIDDLE = 0x110, 0x111, 0x112
+BOTONES = (BTN_LEFT, BTN_RIGHT, BTN_MIDDLE)
+KEY_CNT = 0x300
+# struct input_event en 64 bits: timeval (2 x long) + type, code (u16) + value (s32)
+EVENTO = struct.Struct("llHHi")
+# _IOW('E', 0x93, struct input_mask) con sizeof = 16
+EVIOCSMASK = (1 << 30) | (16 << 16) | (ord("E") << 8) | 0x93
+INTERVALO_MINIMO = 0.12  # segundos entre animaciones de click
+REVISAR_DISPOSITIVOS = 20  # segundos (mouses enchufados después)
+
+
+def log(*a):
+    print("nacho-kawaii-clicks:", *a, file=sys.stderr, flush=True)
+
+
+def es_mouse(evento):
+    """¿El dispositivo /dev/input/eventN tiene botón izquierdo de mouse?"""
+    try:
+        with open(f"/sys/class/input/{evento}/device/capabilities/key") as f:
+            palabras = f.read().split()
+    except OSError:
+        return False
+    # El kernel escribe el mapa de bits en palabras de 64 bits, la más alta primero
+    bits = 0
+    for palabra in palabras:
+        bits = (bits << 64) | int(palabra, 16)
+    return bool(bits >> BTN_LEFT & 1)
+
+
+def solo_botones(fd):
+    """Le pide al kernel que a este fd le lleguen únicamente los clicks."""
+    import array
+    for tipo, cantidad in ((EV_SYN, 0x10), (EV_REL, 0x10), (EV_ABS, 0x40), (EV_MSC, 0x08)):
+        vacio = array.array("B", bytes(cantidad // 8 or 1))
+        ptr, _ = vacio.buffer_info()
+        fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", tipo, len(vacio), ptr))
+    mapa = bytearray(KEY_CNT // 8)
+    for b in BOTONES:
+        mapa[b // 8] |= 1 << (b % 8)
+    teclas = array.array("B", mapa)
+    ptr, _ = teclas.buffer_info()
+    fcntl.ioctl(fd, EVIOCSMASK, struct.pack("IIQ", EV_KEY, len(teclas), ptr))
+
+
+class Kwin:
+    """Llama a kglobalaccel por D-Bus (con python3-dbus si está, si no con dbus-send)."""
+
+    def __init__(self):
+        self.metodo = None
+        try:
+            import dbus  # noqa: F401
+            self.dbus = dbus
+            self.bus = dbus.SessionBus()
+        except Exception:
+            self.bus = None
+
+    def clic(self):
+        try:
+            if self.bus is not None:
+                if self.metodo is None:
+                    obj = self.bus.get_object("org.kde.kglobalaccel", "/component/kwin")
+                    self.metodo = obj.get_dbus_method("invokeShortcut", "org.kde.kglobalaccel.Component")
+                self.metodo("NachoKawaiiClic", ignore_reply=True)
+            else:
+                subprocess.Popen(
+                    ["dbus-send", "--session", "--type=method_call", "--dest=org.kde.kglobalaccel",
+                     "/component/kwin", "org.kde.kglobalaccel.Component.invokeShortcut", "string:NachoKawaiiClic"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            self.metodo = None
+            log("no se pudo avisar a KWin:", e)
+
+
+def main():
+    kwin = Kwin()
+    abiertos = {}  # ruta -> fd
+    ultimo = 0.0
+    aviso_permisos = False
+
+    while True:
+        # (Re)abrir mouses nuevos
+        for ruta in glob.glob("/dev/input/event*"):
+            if ruta in abiertos or not es_mouse(os.path.basename(ruta)):
+                continue
+            try:
+                fd = os.open(ruta, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            except PermissionError:
+                if not aviso_permisos:
+                    log("sin permiso para leer", ruta, "- el usuario tiene que estar en el grupo 'input' (cerrar sesión y volver a entrar)")
+                    aviso_permisos = True
+                continue
+            except OSError:
+                continue
+            try:
+                solo_botones(fd)
+            except OSError as e:
+                log("el kernel no acepta EVIOCSMASK en", ruta, e)
+            abiertos[ruta] = fd
+
+        listos = []
+        if abiertos:
+            try:
+                listos, _, _ = select.select(list(abiertos.values()), [], [], REVISAR_DISPOSITIVOS)
+            except InterruptedError:
+                continue
+        else:
+            time.sleep(REVISAR_DISPOSITIVOS)
+
+        hubo_clic = False
+        for fd in listos:
+            try:
+                datos = os.read(fd, EVENTO.size * 64)
+            except BlockingIOError:
+                continue
+            except OSError:  # mouse desenchufado
+                for ruta, f in list(abiertos.items()):
+                    if f == fd:
+                        del abiertos[ruta]
+                os.close(fd)
+                continue
+            for i in range(0, len(datos) - EVENTO.size + 1, EVENTO.size):
+                _, _, tipo, codigo, valor = EVENTO.unpack_from(datos, i)
+                if tipo == EV_KEY and codigo in BOTONES and valor == 1:
+                    hubo_clic = True
+        if hubo_clic:
+            ahora = time.monotonic()
+            if ahora - ultimo >= INTERVALO_MINIMO:
+                ultimo = ahora
+                kwin.clic()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass
