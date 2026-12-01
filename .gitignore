@@ -16,3 +16,4 @@ config/source
 config/archives/xanmod.key.*
 config/packages.chroot/*.deb
 *.iso
+__pycache__/

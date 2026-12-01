@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Chibi Letters Generator
+Name[es]=Chibi Letters Generator
+GenericName=Card and letter maker
+GenericName[es]=Creador de cartitas
+Comment=Make cartoon letters with a chibi character
+Comment[es]=Hacé cartitas estilo cartoon con un personaje chibi
+Exec=chibi-letters %U
+Icon=chibi-letters
+Terminal=false
+Categories=Graphics;2DGraphics;Qt;
+Keywords=letter;card;chibi;cartoon;kawaii;carta;tarjeta;mensaje;personaje;
+StartupNotify=true
+StartupWMClass=chibi-letters
