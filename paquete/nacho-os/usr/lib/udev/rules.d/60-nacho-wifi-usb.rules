@@ -1,0 +1,2 @@
+# Wi-Fi USB Realtek (rtl8xxxu): sin suspensión automática del USB, que causa cortes
+ACTION=="add|bind", SUBSYSTEM=="usb", DRIVER=="rtl8xxxu", RUN+="/bin/sh -c 'echo on > /sys%p/../power/control'"

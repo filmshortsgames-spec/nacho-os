@@ -1,0 +1,9 @@
+#!/bin/sh
+# Al volver de reposo/hibernación, recarga el driver del Wi-Fi USB Realtek
+# (rtl8xxxu): a menudo despierta "colgado" y la conexión se corta.
+# NetworkManager se vuelve a conectar solo.
+[ "$1" = post ] || exit 0
+[ -d /sys/module/rtl8xxxu ] || exit 0
+modprobe -r rtl8xxxu && sleep 1
+modprobe rtl8xxxu
+exit 0

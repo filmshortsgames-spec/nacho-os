@@ -42,7 +42,7 @@ install -D -m 0644 paquete/CHANGELOG.md "$R/usr/share/doc/nacho-os/changelog.md"
 (cd "$R" && find . -path ./DEBIAN -prune -o -type f -print | sed 's#^\./##' | sort | xargs md5sum) > "$R/DEBIAN/md5sums"
 find "$R" -type d -exec chmod 755 {} +
 find "$R" -type f ! -path '*/DEBIAN/*' -exec chmod 644 {} +
-chmod 755 "$R"/usr/bin/* "$R"/usr/sbin/* "$R"/DEBIAN/postinst "$R"/DEBIAN/postrm "$R"/DEBIAN/prerm
+chmod 755 "$R"/usr/bin/* "$R"/usr/sbin/* "$R"/usr/lib/systemd/system-sleep/* "$R"/DEBIAN/postinst "$R"/DEBIAN/postrm "$R"/DEBIAN/prerm
 mkdir -p salida
 OUT="salida/nacho-os_${VERSION}_all.deb"
 dpkg-deb --root-owner-group -Zxz --build "$R" "$OUT" >/dev/null
