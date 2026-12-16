@@ -93,7 +93,7 @@ configure)
 		udevadm control --reload >/dev/null 2>&1 || true
 		udevadm trigger --subsystem-match=block >/dev/null 2>&1 || true
 		# Wi-Fi USB ya conectado: sin suspensión automática desde ahora
-		for i in /sys/bus/usb/drivers/rtl8xxxu/*:*; do
+		for i in /sys/bus/usb/drivers/rtl8xxxu/*:* /sys/bus/usb/drivers/rtw88_*/*:*; do
 			[ -e "$i/../power/control" ] && echo on > "$i/../power/control" 2>/dev/null || true
 		done
 		systemctl restart nacho-tune.service >/dev/null 2>&1 || true

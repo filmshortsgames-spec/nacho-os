@@ -1,5 +1,9 @@
 # Historial de Nacho OS
 
+## 1.4.2
+- Los arreglos de Wi-Fi de 1.4.1 ahora también cubren los adaptadores USB Realtek que usan el driver rtw88 (RTL8812BU/8822BU y familia, como el TP-Link Archer T4U Plus): se descargan antes del reposo y se recargan al despertar, y no se suspenden por ahorro de energía USB.
+- rtw88: se apaga su ahorro de energía profundo (`disable_lps_deep`), causa conocida de cortes.
+
 ## 1.4.1
 - Wi-Fi USB Realtek (rtl8xxxu) más estable con el reposo: el driver no sabe suspenderse, así que se descarga antes de dormir y se vuelve a cargar al despertar, en vez de dejar que el adaptador quede colgado.
 - Ese Wi-Fi ya no se suspende por ahorro de energía USB (causaba cortes). El ahorro de energía Wi-Fi de NetworkManager sigue apagado.
