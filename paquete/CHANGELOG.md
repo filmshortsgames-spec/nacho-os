@@ -1,5 +1,10 @@
 # Historial de Nacho OS
 
+## 1.4.1
+- Wi-Fi USB Realtek (rtl8xxxu) más estable con el reposo: el driver no sabe suspenderse, así que se descarga antes de dormir y se vuelve a cargar al despertar, en vez de dejar que el adaptador quede colgado.
+- Ese Wi-Fi ya no se suspende por ahorro de energía USB (causaba cortes). El ahorro de energía Wi-Fi de NetworkManager sigue apagado.
+- Se quita la opción `ht40_2g` del driver, que los kernels actuales ya no tienen.
+
 ## 1.4.0
 - Nueva app: **Chibi Letters Generator** (`chibi-letters`), para hacer cartitas estilo cartoon con un personaje chibi (los de Nacho Kawaii o uno propio armado en su editor). Llega con `apt upgrade`; si no aparece, `sudo apt install chibi-letters`.
 

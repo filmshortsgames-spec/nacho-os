@@ -1,0 +1,27 @@
+#!/bin/sh
+# Wi-Fi USB Realtek (rtl8xxxu) y reposo/hibernación.
+# El driver no sabe suspenderse ni despertarse (no tiene suspend/resume): el
+# kernel lo desconecta a la fuerza al despertar y el adaptador suele quedar
+# colgado. Por eso se descarga antes de dormir y se vuelve a cargar al
+# despertar, con el adaptador ya listo. NetworkManager se reconecta solo.
+MARCA=/run/nacho-wifi-recargar
+case "$1" in
+pre)
+	if [ -d /sys/module/rtl8xxxu ]; then
+		touch "$MARCA"
+		modprobe -r rtl8xxxu || true
+	fi
+	;;
+post)
+	if [ -e "$MARCA" ]; then
+		rm -f "$MARCA"
+		sleep 1
+		modprobe rtl8xxxu || true
+	elif [ -d /sys/module/rtl8xxxu ]; then
+		# Por si se cargó igual (p.ej. lo volvió a cargar udev): recargarlo
+		modprobe -r rtl8xxxu && sleep 1
+		modprobe rtl8xxxu || true
+	fi
+	;;
+esac
+exit 0
