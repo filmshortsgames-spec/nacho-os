@@ -1,26 +1,34 @@
 #!/bin/sh
-# Wi-Fi USB Realtek (rtl8xxxu) y reposo/hibernación.
-# El driver no sabe suspenderse ni despertarse (no tiene suspend/resume): el
-# kernel lo desconecta a la fuerza al despertar y el adaptador suele quedar
-# colgado. Por eso se descarga antes de dormir y se vuelve a cargar al
-# despertar, con el adaptador ya listo. NetworkManager se reconecta solo.
+# Wi-Fi USB Realtek y reposo/hibernación.
+# Estos drivers (rtl8xxxu y los USB de rtw88, como el del TP-Link Archer
+# T4U Plus) no saben suspenderse ni despertarse: el kernel los desconecta a
+# la fuerza al despertar y el adaptador suele quedar colgado. Por eso se
+# descargan antes de dormir y se vuelven a cargar al despertar.
+# NetworkManager se reconecta solo.
 MARCA=/run/nacho-wifi-recargar
+DRIVERS="rtl8xxxu rtw88_8822bu rtw88_8821cu rtw88_8822cu rtw88_8723du rtw88_8812au rtw88_8821au rtw88_8814au"
+
+cargados() {
+	for m in $DRIVERS; do
+		if [ -d "/sys/module/$m" ]; then echo "$m"; fi
+	done
+}
+
 case "$1" in
 pre)
-	if [ -d /sys/module/rtl8xxxu ]; then
-		touch "$MARCA"
-		modprobe -r rtl8xxxu || true
-	fi
+	M=$(cargados)
+	[ -n "$M" ] || exit 0
+	echo "$M" > "$MARCA"
+	for m in $M; do modprobe -r "$m" || true; done
 	;;
 post)
-	if [ -e "$MARCA" ]; then
+	if [ -s "$MARCA" ]; then
+		M=$(cat "$MARCA")
 		rm -f "$MARCA"
+		# Si udev lo volvió a cargar al despertar, sacarlo primero
+		for m in $M; do [ -d "/sys/module/$m" ] && modprobe -r "$m"; done
 		sleep 1
-		modprobe rtl8xxxu || true
-	elif [ -d /sys/module/rtl8xxxu ]; then
-		# Por si se cargó igual (p.ej. lo volvió a cargar udev): recargarlo
-		modprobe -r rtl8xxxu && sleep 1
-		modprobe rtl8xxxu || true
+		for m in $M; do modprobe "$m" || true; done
 	fi
 	;;
 esac
