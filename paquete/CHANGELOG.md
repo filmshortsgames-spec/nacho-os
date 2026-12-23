@@ -1,5 +1,8 @@
 # Historial de Nacho OS
 
+## 1.5.0
+- Vigía del Wi-Fi USB Realtek (`nacho-wifi-vigia`): si el Wi-Fi queda conectado pero internet deja de responder (problema conocido del driver rtw88 con el TP-Link Archer T4U Plus y similares), reinicia el adaptador solo, como si lo desenchufaras y lo volvieras a enchufar. Revisa cada minuto y reinicia como mucho una vez cada 10 minutos. Se apaga con `sudo systemctl disable --now nacho-wifi-vigia.timer`.
+
 ## 1.4.2
 - Los arreglos de Wi-Fi de 1.4.1 ahora también cubren los adaptadores USB Realtek que usan el driver rtw88 (RTL8812BU/8822BU y familia, como el TP-Link Archer T4U Plus): se descargan antes del reposo y se recargan al despertar, y no se suspenden por ahorro de energía USB.
 - rtw88: se apaga su ahorro de energía profundo (`disable_lps_deep`), causa conocida de cortes.

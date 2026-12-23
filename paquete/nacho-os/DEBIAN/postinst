@@ -85,7 +85,7 @@ configure)
 	done
 	mkdir -p /etc/nacho-os
 	# Servicios
-	systemctl enable nacho-tune.service nacho-firstboot.service >/dev/null 2>&1 || true
+	systemctl enable nacho-tune.service nacho-firstboot.service nacho-wifi-vigia.timer >/dev/null 2>&1 || true
 	systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true
 	if [ "$SYSTEMD_ACTIVO" = 1 ]; then
 		systemctl daemon-reload || true
@@ -97,6 +97,7 @@ configure)
 			[ -e "$i/../power/control" ] && echo on > "$i/../power/control" 2>/dev/null || true
 		done
 		systemctl restart nacho-tune.service >/dev/null 2>&1 || true
+		systemctl start nacho-wifi-vigia.timer >/dev/null 2>&1 || true
 	fi
 	# Arranque
 	plymouth-set-default-theme nacho >/dev/null 2>&1 || true

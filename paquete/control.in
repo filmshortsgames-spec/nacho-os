@@ -4,7 +4,7 @@ Architecture: all
 Maintainer: Nacho OS <nacho-os@localhost>
 Section: admin
 Priority: optional
-Depends: systemd, systemd-zram-generator, plymouth, plymouth-themes, hdparm, gawk | mawk, adduser, initramfs-tools
+Depends: systemd, curl, systemd-zram-generator, plymouth, plymouth-themes, hdparm, gawk | mawk, adduser, initramfs-tools
 Recommends: gamemode, mangohud, pipewire-jack, flatpak, linux-cpupower,
  qml6-module-qt-labs-folderlistmodel, qml6-module-qtquick-window, qml6-module-qtqml-models,
  qt6-svg-plugins, libkf6config-bin, python3-dbus, chibi-letters
