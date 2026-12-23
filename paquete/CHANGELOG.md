@@ -1,5 +1,10 @@
 # Historial de Nacho OS
 
+## 1.5.0
+- Ya no se descarga el driver del Wi-Fi al entrar en reposo (se quita el ajuste de 1.4.1/1.4.2): el Wi-Fi queda como lo maneja el sistema normalmente.
+- Vigía del Wi-Fi USB Realtek (`nacho-wifi-vigia`): si el Wi-Fi queda conectado pero internet deja de responder (problema conocido del driver rtw88 con el TP-Link Archer T4U Plus y similares), reinicia el adaptador solo, como si lo desenchufaras y lo volvieras a enchufar. Revisa cada minuto y reinicia como mucho una vez cada 10 minutos. Se apaga con `sudo systemctl disable --now nacho-wifi-vigia.timer`.
+- `sudo nacho-wifi-iwd on|off`: cambia el manejo del Wi-Fi a iwd (o de vuelta a wpa_supplicant). Con algunos adaptadores rtw88 iwd evita que la conexión quede colgada. Deja a NetworkManager arrancando siempre después de iwd, para que el Wi-Fi no quede "no disponible".
+
 ## 1.4.2
 - Los arreglos de Wi-Fi de 1.4.1 ahora también cubren los adaptadores USB Realtek que usan el driver rtw88 (RTL8812BU/8822BU y familia, como el TP-Link Archer T4U Plus): se descargan antes del reposo y se recargan al despertar, y no se suspenden por ahorro de energía USB.
 - rtw88: se apaga su ahorro de energía profundo (`disable_lps_deep`), causa conocida de cortes.

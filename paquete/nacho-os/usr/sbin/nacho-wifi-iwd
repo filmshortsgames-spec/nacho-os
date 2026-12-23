@@ -1,0 +1,49 @@
+#!/bin/sh
+# nacho-wifi-iwd: cambia el manejo del Wi-Fi de wpa_supplicant a iwd (y vuelta).
+# Con algunos adaptadores USB Realtek (rtw88, p.ej. TP-Link Archer T4U Plus)
+# iwd evita que la conexión quede "colgada" sin pasar datos.
+#   sudo nacho-wifi-iwd on      usar iwd
+#   sudo nacho-wifi-iwd off     volver a wpa_supplicant
+#   nacho-wifi-iwd estado
+set -e
+export LC_ALL=C
+NM_CONF=/etc/NetworkManager/conf.d/nacho-iwd.conf
+DROPIN=/etc/systemd/system/NetworkManager.service.d/nacho-iwd.conf
+
+root() { [ "$(id -u)" = 0 ] || { echo "Hay que usarlo con sudo: sudo nacho-wifi-iwd $1"; exit 1; }; }
+
+case "${1:-estado}" in
+on)
+	root on
+	if ! command -v iwctl >/dev/null 2>&1; then
+		echo "Instalando iwd (hace falta internet)..."
+		apt-get install -y iwd
+	fi
+	printf '# Puesto por nacho-wifi-iwd: el Wi-Fi lo maneja iwd\n[device]\nwifi.backend=iwd\n' > "$NM_CONF"
+	# NetworkManager tiene que arrancar después de iwd, si no el Wi-Fi
+	# queda "no disponible"
+	mkdir -p "${DROPIN%/*}"
+	printf '# Puesto por nacho-wifi-iwd\n[Unit]\nWants=iwd.service\nAfter=iwd.service\n' > "$DROPIN"
+	systemctl daemon-reload
+	systemctl disable --now wpa_supplicant.service >/dev/null 2>&1 || true
+	systemctl enable --now iwd.service
+	sleep 2
+	systemctl restart NetworkManager.service
+	echo "Listo: el Wi-Fi ahora usa iwd. Si te pide la contraseña de la red, conectate desde el ícono de red."
+	;;
+off)
+	root off
+	rm -f "$NM_CONF" "$DROPIN"
+	systemctl daemon-reload
+	systemctl disable --now iwd.service >/dev/null 2>&1 || true
+	systemctl enable --now wpa_supplicant.service >/dev/null 2>&1 || true
+	systemctl restart NetworkManager.service
+	echo "Listo: el Wi-Fi volvió a wpa_supplicant."
+	;;
+estado|status)
+	if [ -f "$NM_CONF" ]; then echo "El Wi-Fi usa iwd (iwd: $(systemctl is-active iwd.service))."
+	else echo "El Wi-Fi usa wpa_supplicant (lo normal). Para cambiar: sudo nacho-wifi-iwd on"; fi
+	;;
+*)
+	echo "Uso: sudo nacho-wifi-iwd on|off   ·   nacho-wifi-iwd estado"; exit 1 ;;
+esac

@@ -1,0 +1,7 @@
+[Unit]
+Description=Nacho OS: reinicia el Wi-Fi USB Realtek si queda conectado sin internet
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/nacho-wifi-vigia

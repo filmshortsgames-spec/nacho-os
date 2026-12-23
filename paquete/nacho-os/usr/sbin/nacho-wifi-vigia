@@ -1,0 +1,52 @@
+#!/bin/sh
+# Vigía del Wi-Fi USB Realtek (rtw88 / rtl8xxxu).
+# Estos adaptadores a veces quedan "conectados" a la red pero sin pasar
+# datos (problema conocido del driver rtw88 con el RTL8812BU/8822BU). Si el
+# Wi-Fi figura conectado pero internet no responde dos veces seguidas, se
+# reinicia el adaptador USB, igual que desenchufarlo y volver a enchufarlo.
+# Lo corre nacho-wifi-vigia.timer cada minuto. Se apaga con:
+#   sudo systemctl disable --now nacho-wifi-vigia.timer
+export LC_ALL=C
+ESTADO=/run/nacho-wifi-vigia
+mkdir -p "$ESTADO"
+
+internet_ok() {
+	for url in http://deb.debian.org/debian/ https://filmshortsgames-spec.github.io/nacho-os/; do
+		if curl -fsI -m 10 -o /dev/null "$url" 2>/dev/null; then return 0; fi
+	done
+	return 1
+}
+
+for dev in /sys/class/net/*; do
+	i=${dev##*/}
+	[ -d "$dev/wireless" ] || continue
+	drv=$(basename "$(readlink -f "$dev/device/driver" 2>/dev/null)" 2>/dev/null)
+	case "$drv" in rtw88_*|rtl8xxxu) ;; *) continue ;; esac
+	# Sólo si NetworkManager lo da por conectado
+	estado=$(nmcli -t -f DEVICE,STATE device 2>/dev/null | awk -F: -v d="$i" '$1==d {print $2}')
+	case "$estado" in connected*|conectado*) ;; *) rm -f "$ESTADO/$i.fallos"; continue ;; esac
+
+	if internet_ok; then
+		rm -f "$ESTADO/$i.fallos"
+		continue
+	fi
+	fallos=$(( $(cat "$ESTADO/$i.fallos" 2>/dev/null || echo 0) + 1 ))
+	echo "$fallos" > "$ESTADO/$i.fallos"
+	[ "$fallos" -ge 2 ] || continue
+
+	# Como mucho un reinicio cada 10 minutos (por si lo que se cayó es internet)
+	ultimo=$(cat "$ESTADO/$i.ultimo" 2>/dev/null || echo 0)
+	ahora=$(date +%s)
+	[ $((ahora - ultimo)) -ge 600 ] || continue
+	echo "$ahora" > "$ESTADO/$i.ultimo"
+	rm -f "$ESTADO/$i.fallos"
+
+	usb=$(readlink -f "$dev/device/..")
+	echo "Wi-Fi $i ($drv) conectado pero sin internet: reiniciando el adaptador USB"
+	if [ -w "$usb/authorized" ]; then
+		echo 0 > "$usb/authorized"; sleep 2; echo 1 > "$usb/authorized"
+	else
+		modprobe -r "$drv"; sleep 2; modprobe "$drv"
+	fi
+done
+exit 0

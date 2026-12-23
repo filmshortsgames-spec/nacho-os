@@ -1,0 +1,10 @@
+[Unit]
+Description=Nacho OS: vigía del Wi-Fi USB Realtek (cada minuto)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
