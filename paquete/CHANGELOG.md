@@ -1,5 +1,9 @@
 # Historial de Nacho OS
 
+## 1.5.1
+- Arreglo de raíz de los cortes al volver de reposo con iwd: el adaptador USB se reinicia al despertar y aparece como dispositivo nuevo; iwd lo borraba y recreaba mientras udev le cambiaba el nombre, y NetworkManager lo perdía y cancelaba la conexión. Ahora iwd conserva la interfaz de los Wi-Fi USB Realtek (`/etc/iwd/main.conf`).
+- El vigía del Wi-Fi también detecta cuando queda desconectado sin volver a conectarse a la red guardada, y reinicia iwd y NetworkManager solo (lo que antes había que hacer a mano).
+
 ## 1.5.0
 - Ya no se descarga el driver del Wi-Fi al entrar en reposo (se quita el ajuste de 1.4.1/1.4.2): el Wi-Fi queda como lo maneja el sistema normalmente.
 - Vigía del Wi-Fi USB Realtek (`nacho-wifi-vigia`): si el Wi-Fi queda conectado pero internet deja de responder (problema conocido del driver rtw88 con el TP-Link Archer T4U Plus y similares), reinicia el adaptador solo, como si lo desenchufaras y lo volvieras a enchufar. Revisa cada minuto y reinicia como mucho una vez cada 10 minutos. Se apaga con `sudo systemctl disable --now nacho-wifi-vigia.timer`.
