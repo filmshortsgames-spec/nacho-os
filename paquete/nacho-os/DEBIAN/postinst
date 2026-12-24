@@ -84,6 +84,16 @@ configure)
 		for g in audio video render input gamemode; do adduser "$u" "$g" >/dev/null 2>&1 || true; done
 	done
 	mkdir -p /etc/nacho-os
+	# iwd: no recrear la interfaz de los Wi-Fi USB Realtek (ver /usr/share/nacho-os/iwd-main.conf)
+	if [ ! -e /etc/iwd/main.conf ]; then
+		install -D -m 0644 /usr/share/nacho-os/iwd-main.conf /etc/iwd/main.conf
+	elif ! grep -q '^DefaultInterface=' /etc/iwd/main.conf; then
+		if grep -q '^\[DriverQuirks\]' /etc/iwd/main.conf; then
+			sed -i '/^\[DriverQuirks\]/a DefaultInterface=rtw88_*,rtl8xxxu' /etc/iwd/main.conf
+		else
+			printf '\n[DriverQuirks]\nDefaultInterface=rtw88_*,rtl8xxxu\n' >> /etc/iwd/main.conf
+		fi
+	fi
 	# Servicios
 	systemctl enable nacho-tune.service nacho-firstboot.service nacho-wifi-vigia.timer >/dev/null 2>&1 || true
 	systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true

@@ -1,10 +1,17 @@
 #!/bin/sh
-# Vigía del Wi-Fi USB Realtek (rtw88 / rtl8xxxu).
-# Estos adaptadores a veces quedan "conectados" a la red pero sin pasar
-# datos (problema conocido del driver rtw88 con el RTL8812BU/8822BU). Si el
-# Wi-Fi figura conectado pero internet no responde dos veces seguidas, se
-# reinicia el adaptador USB, igual que desenchufarlo y volver a enchufarlo.
-# Lo corre nacho-wifi-vigia.timer cada minuto. Se apaga con:
+# Vigía del Wi-Fi USB Realtek (rtw88 / rtl8xxxu). Lo corre
+# nacho-wifi-vigia.timer cada minuto. Arregla dos fallas:
+#
+#  1. Wi-Fi "desconectado" y NetworkManager no se reconecta. Pasa sobre todo
+#     al volver de reposo: el driver no sabe suspenderse, el kernel reinicia
+#     el adaptador USB y aparece como un dispositivo nuevo. iwd y
+#     NetworkManager se pisan al conectarlo (iwd empieza a conectar, NM lo
+#     cancela) y queda desconectado. Se reinician iwd y NetworkManager.
+#  2. Wi-Fi "conectado" pero sin pasar datos (bug conocido de rtw88 con el
+#     RTL8812BU/8822BU). Se reinicia el adaptador USB, como desenchufarlo.
+#
+# Cada falla tiene que repetirse dos minutos seguidos, y como mucho se actúa
+# una vez cada 10 minutos. Se apaga con:
 #   sudo systemctl disable --now nacho-wifi-vigia.timer
 export LC_ALL=C
 ESTADO=/run/nacho-wifi-vigia
@@ -17,36 +24,60 @@ internet_ok() {
 	return 1
 }
 
+# Hay alguna red Wi-Fi guardada que NetworkManager debería conectar sola
+wifi_esperado() {
+	[ "$(nmcli -t radio wifi 2>/dev/null)" = enabled ] || return 1
+	nmcli -t -f TYPE,AUTOCONNECT connection show 2>/dev/null | grep -q '^802-11-wireless:yes'
+}
+
+# Cuenta fallos seguidos; devuelve 0 cuando toca actuar
+toca_actuar() {
+	clave=$1
+	fallos=$(( $(cat "$ESTADO/$clave.fallos" 2>/dev/null || echo 0) + 1 ))
+	echo "$fallos" > "$ESTADO/$clave.fallos"
+	[ "$fallos" -ge 2 ] || return 1
+	ultimo=$(cat "$ESTADO/$clave.ultimo" 2>/dev/null || echo 0)
+	ahora=$(date +%s)
+	[ $((ahora - ultimo)) -ge 600 ] || return 1
+	echo "$ahora" > "$ESTADO/$clave.ultimo"
+	rm -f "$ESTADO/$clave.fallos"
+	return 0
+}
+
 for dev in /sys/class/net/*; do
 	i=${dev##*/}
 	[ -d "$dev/wireless" ] || continue
 	drv=$(basename "$(readlink -f "$dev/device/driver" 2>/dev/null)" 2>/dev/null)
 	case "$drv" in rtw88_*|rtl8xxxu) ;; *) continue ;; esac
-	# Sólo si NetworkManager lo da por conectado
 	estado=$(nmcli -t -f DEVICE,STATE device 2>/dev/null | awk -F: -v d="$i" '$1==d {print $2}')
-	case "$estado" in connected*|conectado*) ;; *) rm -f "$ESTADO/$i.fallos"; continue ;; esac
 
-	if internet_ok; then
+	case "$estado" in
+	connected)
+		rm -f "$ESTADO/desconectado.fallos"
+		if internet_ok; then rm -f "$ESTADO/$i.fallos"; continue; fi
+		toca_actuar "$i" || continue
+		usb=$(readlink -f "$dev/device/..")
+		echo "Wi-Fi $i ($drv) conectado pero sin internet: reiniciando el adaptador USB"
+		if [ -w "$usb/authorized" ]; then
+			echo 0 > "$usb/authorized"; sleep 2; echo 1 > "$usb/authorized"
+		else
+			modprobe -r "$drv"; sleep 2; modprobe "$drv"
+		fi
+		;;
+	disconnected|unavailable)
 		rm -f "$ESTADO/$i.fallos"
-		continue
-	fi
-	fallos=$(( $(cat "$ESTADO/$i.fallos" 2>/dev/null || echo 0) + 1 ))
-	echo "$fallos" > "$ESTADO/$i.fallos"
-	[ "$fallos" -ge 2 ] || continue
-
-	# Como mucho un reinicio cada 10 minutos (por si lo que se cayó es internet)
-	ultimo=$(cat "$ESTADO/$i.ultimo" 2>/dev/null || echo 0)
-	ahora=$(date +%s)
-	[ $((ahora - ultimo)) -ge 600 ] || continue
-	echo "$ahora" > "$ESTADO/$i.ultimo"
-	rm -f "$ESTADO/$i.fallos"
-
-	usb=$(readlink -f "$dev/device/..")
-	echo "Wi-Fi $i ($drv) conectado pero sin internet: reiniciando el adaptador USB"
-	if [ -w "$usb/authorized" ]; then
-		echo 0 > "$usb/authorized"; sleep 2; echo 1 > "$usb/authorized"
-	else
-		modprobe -r "$drv"; sleep 2; modprobe "$drv"
-	fi
+		wifi_esperado || { rm -f "$ESTADO/desconectado.fallos"; continue; }
+		toca_actuar desconectado || continue
+		echo "Wi-Fi $i ($drv) sin conectarse a ninguna red guardada: reiniciando iwd y NetworkManager"
+		if systemctl is-active -q iwd.service; then
+			systemctl restart iwd.service; sleep 3
+		fi
+		systemctl restart NetworkManager.service
+		;;
+	*)
+		# conectando, configurando, etc.: esperar
+		rm -f "$ESTADO/$i.fallos" "$ESTADO/desconectado.fallos"
+		;;
+	esac
 done
 exit 0
