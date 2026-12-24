@@ -1,0 +1,110 @@
+--- a/usb.c	2026-12-24 15:41:17.491198221 +0000
++++ b/usb.c	2026-12-24 15:41:17.507604810 +0000
+@@ -1498,6 +1498,77 @@
+ }
+ EXPORT_SYMBOL(rtw_usb_disconnect);
+ 
++#ifdef CONFIG_PM
++/* Suspender y despertar (reposo e hibernación).
++ *
++ * Sin estas funciones el núcleo USB desvincula el driver al entrar en
++ * reposo y lo vuelve a vincular al despertar: la placa de red desaparece y
++ * reaparece como un dispositivo nuevo, y NetworkManager/iwd pierden la
++ * conexión.
++ *
++ * La wiphy es hija de la interfaz USB, así que cuando llega
++ * rtw_usb_suspend() mac80211 ya detuvo el chip (ieee80211_suspend ->
++ * rtw_ops_stop -> rtw_core_stop -> power_off). Al despertar, mac80211 lo
++ * vuelve a arrancar desde cero (ieee80211_resume -> rtw_ops_start ->
++ * power_on, que también vuelve a cargar el firmware), así que acá sólo hay
++ * que frenar y reanudar las transferencias USB. Lo mismo sirve para
++ * reset_resume, cuando el controlador USB perdió la corriente y tuvo que
++ * reiniciar el dispositivo.
++ */
++int rtw_usb_suspend(struct usb_interface *intf, pm_message_t message)
++{
++	struct ieee80211_hw *hw = usb_get_intfdata(intf);
++	struct rtw_dev *rtwdev;
++	struct rtw_usb *rtwusb;
++	int i;
++
++	if (!hw)
++		return 0;
++
++	rtwdev = hw->priv;
++	rtwusb = rtw_get_usb_priv(rtwdev);
++
++	/* Envenenar las URB de recepción: las cancela y evita que se
++	 * vuelvan a enviar hasta rtw_usb_resume().
++	 */
++	for (i = 0; i < RTW_USB_RXCB_NUM; i++)
++		usb_poison_urb(rtwusb->rx_cb[i].rx_urb);
++
++	cancel_work_sync(&rtwusb->rx_urb_work);
++	cancel_work_sync(&rtwusb->rx_work);
++	skb_queue_purge(&rtwusb->rx_queue);
++
++	flush_workqueue(rtwusb->txwq);
++	rtw_usb_tx_queue_purge(rtwusb);
++
++	return 0;
++}
++EXPORT_SYMBOL(rtw_usb_suspend);
++
++int rtw_usb_resume(struct usb_interface *intf)
++{
++	struct ieee80211_hw *hw = usb_get_intfdata(intf);
++	struct rtw_dev *rtwdev;
++	struct rtw_usb *rtwusb;
++	int i;
++
++	if (!hw)
++		return 0;
++
++	rtwdev = hw->priv;
++	rtwusb = rtw_get_usb_priv(rtwdev);
++
++	for (i = 0; i < RTW_USB_RXCB_NUM; i++)
++		usb_unpoison_urb(rtwusb->rx_cb[i].rx_urb);
++
++	rtw_usb_setup_rx(rtwdev);
++
++	return 0;
++}
++EXPORT_SYMBOL(rtw_usb_resume);
++#endif
++
+ MODULE_AUTHOR("Realtek Corporation");
+ MODULE_DESCRIPTION("Realtek USB 802.11ac wireless driver");
+ MODULE_LICENSE("Dual BSD/GPL");
++MODULE_VERSION("nacho-1");
+--- a/usb.h	2026-12-24 15:41:17.491229354 +0000
++++ b/usb.h	2026-12-24 15:41:17.507711582 +0000
+@@ -107,5 +107,9 @@
+ 
+ int rtw_usb_probe(struct usb_interface *intf, const struct usb_device_id *id);
+ void rtw_usb_disconnect(struct usb_interface *intf);
++#ifdef CONFIG_PM
++int rtw_usb_suspend(struct usb_interface *intf, pm_message_t message);
++int rtw_usb_resume(struct usb_interface *intf);
++#endif
+ 
+ #endif
+--- a/rtw8822bu.c	2026-12-24 15:41:17.491240014 +0000
++++ b/rtw8822bu.c	2026-12-24 15:41:17.507745593 +0000
+@@ -96,9 +96,15 @@
+ 	.id_table = rtw_8822bu_id_table,
+ 	.probe = rtw8822bu_probe,
+ 	.disconnect = rtw_usb_disconnect,
++#ifdef CONFIG_PM
++	.suspend = rtw_usb_suspend,
++	.resume = rtw_usb_resume,
++	.reset_resume = rtw_usb_resume,
++#endif
+ };
+ module_usb_driver(rtw_8822bu_driver);
+ 
+ MODULE_AUTHOR("Realtek Corporation");
+ MODULE_DESCRIPTION("Realtek 802.11ac wireless 8822bu driver");
+ MODULE_LICENSE("Dual BSD/GPL");
++MODULE_VERSION("nacho-1");

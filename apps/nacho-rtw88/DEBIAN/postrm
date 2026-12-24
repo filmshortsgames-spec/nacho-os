@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+export LC_ALL=C
+case "$1" in
+remove|purge)
+	# Volver al driver original del kernel si el nuestro estaba cargado
+	if [ "$(cat /sys/module/rtw88_8822bu/version 2>/dev/null)" = nacho-1 ]; then
+		echo "Volviendo al driver original del Wi-Fi (se corta unos segundos)..."
+		modprobe -r rtw88_8822bu rtw88_8822b rtw88_usb rtw88_core 2>/dev/null || true
+		modprobe rtw88_8822bu || true
+	fi
+	;;
+esac
+exit 0

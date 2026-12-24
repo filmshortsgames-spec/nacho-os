@@ -1,0 +1,38 @@
+#!/bin/sh
+set -e
+export LC_ALL=C
+PKG=nacho-rtw88
+VER=@VERSION@
+KVER=$(uname -r)
+
+recargar() {
+	# Cambia en caliente al driver que corresponda (sólo si el adaptador está en uso)
+	[ -d /sys/module/rtw88_8822bu ] || return 0
+	echo "Recargando el driver del Wi-Fi (se corta unos segundos)..."
+	modprobe -r rtw88_8822bu rtw88_8822b rtw88_usb rtw88_core 2>/dev/null || modprobe -r rtw88_8822bu || true
+	modprobe rtw88_8822bu || true
+}
+
+case "$1" in
+configure)
+	dkms add -m "$PKG" -v "$VER" >/dev/null 2>&1 || true
+	if [ ! -e "/lib/modules/$KVER/build" ]; then
+		echo "AVISO: faltan los headers del kernel $KVER (linux-headers). Se compilará cuando estén instalados." >&2
+	elif dkms install -m "$PKG" -v "$VER" -k "$KVER"; then
+		if [ "$(modinfo -k "$KVER" -F version rtw88_8822bu 2>/dev/null)" = nacho-1 ]; then
+			recargar
+			echo "Listo: el Wi-Fi usa el driver rtw88 con suspender y despertar."
+		fi
+	else
+		echo "AVISO: no se pudo compilar el driver para el kernel $KVER; se sigue usando el original." >&2
+	fi
+	# Intentar también con los demás kernels instalados que tengan headers
+	for d in /lib/modules/*; do
+		k=${d##*/}
+		[ "$k" = "$KVER" ] && continue
+		[ -e "$d/build" ] || continue
+		dkms install -m "$PKG" -v "$VER" -k "$k" >/dev/null 2>&1 || true
+	done
+	;;
+esac
+exit 0

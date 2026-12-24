@@ -5,7 +5,7 @@ name: Repositorio apt
 on:
   push:
     branches: [main]
-    paths: ["paquete/**", "apps/**", "tools/make-deb.sh", "tools/make-deb-chibi.sh", "tools/make-repo.sh", ".github/workflows/repo-apt.yml"]
+    paths: ["paquete/**", "apps/**", "tools/make-deb.sh", "tools/make-deb-chibi.sh", "tools/make-deb-rtw88.sh", "tools/make-repo.sh", ".github/workflows/repo-apt.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
         run: |
           NACHO_REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}" ./tools/make-deb.sh
           ./tools/make-deb-chibi.sh
+          ./tools/make-deb-rtw88.sh
       - name: Armar el repositorio
         run: |
           ./tools/make-repo.sh sitio

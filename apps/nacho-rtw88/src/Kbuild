@@ -1,0 +1,24 @@
+# Driver rtw88 (Realtek Wi-Fi 5) sólo para el RTL8812BU/RTL8822BU por USB.
+# Los módulos se llaman igual que los del kernel y DKMS los instala en
+# updates/dkms, que tiene prioridad: al desinstalar el paquete vuelven a
+# usarse los del kernel.
+
+ccflags-y += -O2 -std=gnu11 -Wno-declaration-after-statement
+ccflags-y += -DCONFIG_RTW88_LEDS=1
+ccflags-y += -DCONFIG_RTW88_DEBUG=1
+ccflags-y += -DCONFIG_RTW88_DEBUGFS=1
+ccflags-y += -D__CHECK_ENDIAN__
+
+obj-m += rtw88_core.o
+rtw88_core-y := main.o led.o mac80211.o util.o debug.o tx.o rx.o mac.o \
+		phy.o coex.o efuse.o fw.o ps.o sec.o bf.o regd.o sar.o
+rtw88_core-$(CONFIG_PM) += wow.o
+
+obj-m += rtw88_usb.o
+rtw88_usb-y := usb.o
+
+obj-m += rtw88_8822b.o
+rtw88_8822b-y := rtw8822b.o rtw8822b_table.o
+
+obj-m += rtw88_8822bu.o
+rtw88_8822bu-y := rtw8822bu.o

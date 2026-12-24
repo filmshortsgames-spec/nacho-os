@@ -151,6 +151,17 @@ sudo apt update && sudo apt install chibi-letters
 
 Código en `apps/chibi-letters/` (Python + PyQt, el dibujo de los personajes en `chibi_letters/chibi.py`); el paquete se arma con `./tools/make-deb-chibi.sh`.
 
+## Wi-Fi USB RTL8812BU/8822BU con reposo (`nacho-rtw88`, opcional)
+
+El driver rtw88 de Linux para los adaptadores USB con chip RTL8812BU/RTL8822BU (TP-Link Archer T4U Plus, T3U, T3U Plus...) no sabe suspenderse: al entrar en reposo el núcleo USB lo desvincula y al despertar el adaptador reaparece como uno nuevo, lo que deja a NetworkManager/iwd sin conexión. El paquete `nacho-rtw88` instala una versión del driver (base [lwfinger/rtw88](https://github.com/lwfinger/rtw88)) con suspender, despertar y `reset_resume`, compilada con DKMS para cada kernel (también los XanMod, que usan Clang).
+
+```bash
+sudo apt install nacho-rtw88      # usar el driver con reposo
+sudo apt remove nacho-rtw88       # volver al driver original del kernel
+```
+
+Si no compila para algún kernel, ese kernel sigue con el driver original. Código en `apps/nacho-rtw88/` (`src/` sin cambios, los cambios propios en `patches/`); el paquete se arma con `./tools/make-deb-rtw88.sh`.
+
 ## Versiones y actualizaciones
 
 Todo lo propio de Nacho OS (ajustes de rendimiento, logo, fondo, tema de arranque, scripts `nacho-*`, servicios y repositorios) vive en un paquete Debian llamado **`nacho-os`**. Una versión nueva de Nacho OS es una versión nueva de ese paquete, así que **no hace falta reinstalar**:
