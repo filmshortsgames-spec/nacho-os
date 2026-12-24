@@ -1,0 +1,18 @@
+Package: nacho-rtw88
+Version: @VERSION@
+Architecture: all
+Maintainer: Nacho OS <nacho-os@localhost>
+Section: kernel
+Priority: optional
+Depends: dkms, make, clang, lld, llvm
+Recommends: nacho-os
+Description: Wi-Fi USB RTL8812BU/8822BU (rtw88) con suspender y despertar
+ Versión del driver rtw88 de Linux para adaptadores Wi-Fi USB con chip
+ Realtek RTL8812BU/RTL8822BU (por ejemplo TP-Link Archer T4U Plus, T3U,
+ T3U Plus), con soporte de reposo e hibernación: al volver de reposo el
+ adaptador sigue siendo el mismo, en vez de desaparecer y reaparecer como
+ uno nuevo (lo que corta la conexión de NetworkManager/iwd).
+ .
+ Se compila con DKMS para cada kernel (incluidos los XanMod compilados con
+ Clang). Si no compila para algún kernel, ese kernel sigue usando el driver
+ original. Para volver al driver original: sudo apt remove nacho-rtw88

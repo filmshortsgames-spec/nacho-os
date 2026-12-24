@@ -1,0 +1,10 @@
+Código base: https://github.com/lwfinger/rtw88 (copia del driver rtw88 de
+Linux mantenida para compilarse fuera del kernel, kernels 5.4 en adelante).
+Commit: f1dd7c3a5b87478ab23c3dbb1f8f0d6b82f3f71c
+
+En src/ están, sin cambios, sólo los archivos que hacen falta para el
+RTL8812BU/RTL8822BU por USB: núcleo (rtw88_core), USB (rtw88_usb), chip
+(rtw88_8822b) y adaptador (rtw88_8822bu). El Makefile es propio.
+
+Cambios de Nacho OS: patches/*.patch (se aplican al armar el paquete).
+Licencia del código del driver: GPL-2.0 OR BSD-3-Clause (ver encabezados).
