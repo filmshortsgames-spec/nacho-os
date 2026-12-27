@@ -94,6 +94,14 @@ configure)
 			printf '\n[DriverQuirks]\nDefaultInterface=rtw88_*,rtl8xxxu\n' >> /etc/iwd/main.conf
 		fi
 	fi
+	# iwd: preferir 5 GHz (agregar si falta en un main.conf ya existente)
+	if [ -e /etc/iwd/main.conf ] && ! grep -q '^BandModifier5GHz=' /etc/iwd/main.conf; then
+		if grep -q '^\[Rank\]' /etc/iwd/main.conf; then
+			sed -i '/^\[Rank\]/a BandModifier5GHz=2.0' /etc/iwd/main.conf
+		else
+			printf '\n[Rank]\nBandModifier5GHz=2.0\n' >> /etc/iwd/main.conf
+		fi
+	fi
 	# Servicios
 	systemctl enable nacho-tune.service nacho-firstboot.service nacho-wifi-vigia.timer >/dev/null 2>&1 || true
 	systemctl mask NetworkManager-wait-online.service >/dev/null 2>&1 || true

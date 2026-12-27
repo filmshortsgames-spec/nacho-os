@@ -19,10 +19,11 @@ configure)
 	if [ ! -e "/lib/modules/$KVER/build" ]; then
 		echo "AVISO: faltan los headers del kernel $KVER (linux-headers). Se compilará cuando estén instalados." >&2
 	elif dkms install -m "$PKG" -v "$VER" -k "$KVER"; then
-		if [ "$(modinfo -k "$KVER" -F version rtw88_8822bu 2>/dev/null)" = nacho-1 ]; then
+		case "$(modinfo -k "$KVER" -F version rtw88_8822bu 2>/dev/null)" in nacho-*)
 			recargar
 			echo "Listo: el Wi-Fi usa el driver rtw88 con suspender y despertar."
-		fi
+			;;
+		esac
 	else
 		echo "AVISO: no se pudo compilar el driver para el kernel $KVER; se sigue usando el original." >&2
 	fi

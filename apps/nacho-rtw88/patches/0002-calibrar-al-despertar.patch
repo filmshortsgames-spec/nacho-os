@@ -1,0 +1,78 @@
+--- a/mac80211.c	2026-12-24 21:38:51.572750610 +0000
++++ b/mac80211.c	2026-12-24 21:38:51.631586965 +0000
+@@ -959,6 +959,18 @@
+ 	mutex_lock(&rtwdev->mutex);
+ 	if (reconfig_type == IEEE80211_RECONFIG_TYPE_RESTART)
+ 		clear_bit(RTW_FLAG_RESTARTING, rtwdev->flags);
++
++	/* Tras despertar de reposo (o un reinicio del hardware) el chip se
++	 * encendió e inicializó de cero, pero mac80211 restaura la conexión
++	 * sin volver a asociarse, así que nunca pasa por mgd_prepare_tx(), que
++	 * es donde se calibra la radio (IQK). Sin calibrar, la conexión sigue
++	 * en pie pero anda muy mal: calibrar acá.
++	 */
++	if (test_bit(RTW_FLAG_RUNNING, rtwdev->flags)) {
++		rtw_leave_lps_deep(rtwdev);
++		rtwdev->need_rfk = true;
++		rtw_chip_prepare_tx(rtwdev);
++	}
+ 	mutex_unlock(&rtwdev->mutex);
+ }
+ 
+--- a/usb.c	2026-12-24 21:38:51.587822142 +0000
++++ b/usb.c	2026-12-24 21:38:51.631821679 +0000
+@@ -1566,9 +1566,26 @@
+ 	return 0;
+ }
+ EXPORT_SYMBOL(rtw_usb_resume);
++
++/* El controlador USB perdió la corriente y reinició el adaptador: además de
++ * reanudar, volver a cargar los ajustes de la PHY USB que se hacen en
++ * rtw_usb_probe(), porque el reinicio los borra.
++ */
++int rtw_usb_reset_resume(struct usb_interface *intf)
++{
++	struct ieee80211_hw *hw = usb_get_intfdata(intf);
++
++	if (hw) {
++		rtw_usb_phy_cfg(hw->priv, USB_SPEED_HIGH);
++		rtw_usb_phy_cfg(hw->priv, USB_SPEED_SUPER);
++	}
++
++	return rtw_usb_resume(intf);
++}
++EXPORT_SYMBOL(rtw_usb_reset_resume);
+ #endif
+ 
+ MODULE_AUTHOR("Realtek Corporation");
+ MODULE_DESCRIPTION("Realtek USB 802.11ac wireless driver");
+ MODULE_LICENSE("Dual BSD/GPL");
+-MODULE_VERSION("nacho-1");
++MODULE_VERSION("nacho-2");
+--- a/usb.h	2026-12-24 21:38:51.588027108 +0000
++++ b/usb.h	2026-12-24 21:38:51.631976689 +0000
+@@ -110,6 +110,7 @@
+ #ifdef CONFIG_PM
+ int rtw_usb_suspend(struct usb_interface *intf, pm_message_t message);
+ int rtw_usb_resume(struct usb_interface *intf);
++int rtw_usb_reset_resume(struct usb_interface *intf);
+ #endif
+ 
+ #endif
+--- a/rtw8822bu.c	2026-12-24 21:38:51.588073324 +0000
++++ b/rtw8822bu.c	2026-12-24 21:38:51.632034985 +0000
+@@ -99,7 +99,7 @@
+ #ifdef CONFIG_PM
+ 	.suspend = rtw_usb_suspend,
+ 	.resume = rtw_usb_resume,
+-	.reset_resume = rtw_usb_resume,
++	.reset_resume = rtw_usb_reset_resume,
+ #endif
+ };
+ module_usb_driver(rtw_8822bu_driver);
+@@ -107,4 +107,4 @@
+ MODULE_AUTHOR("Realtek Corporation");
+ MODULE_DESCRIPTION("Realtek 802.11ac wireless 8822bu driver");
+ MODULE_LICENSE("Dual BSD/GPL");
+-MODULE_VERSION("nacho-1");
++MODULE_VERSION("nacho-2");
